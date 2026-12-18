@@ -312,6 +312,12 @@ footer {
     font-family: monospace;
 }
 
+#number-interaction-ui > #operator-selector > button {
+    font-size: 2rem;
+    padding: 0.6rem 1.5rem;
+    line-height: 1;
+}
+
 #add-calc-btn { background-color: var(--color-success); font-weight: bold; }
 
 #remove-calc-btn { background-color: #c51316; font-weight: bold; }
@@ -381,6 +387,10 @@ footer {
 /* Generic centered panel (vowel selection) = feedback wrap */
 .centered-panel,
 .feedback-wrap {
+    font-size: 2rem;
+    padding: 0.6rem 1.5rem;
+    line-height: 1;
+    align-items: center;
     text-align: center;
     padding: 20px;
 }
@@ -422,6 +432,7 @@ footer {
     font-size: 0.8rem;
     color: var(--text-muted);
     margin-top: 4px;
+    margin-bottom: 4px;
 }
 
 .round-type-select { padding: 2px; }
