@@ -1,4 +1,6 @@
-const API_BASE = "http://localhost:8000";
+// Injected by the backend at /api-config.js (API_BASE env var). The literal
+// fallback keeps opening index.html without a server behaving like before.
+const API_BASE = (typeof window !== "undefined" && window.CYL_API_BASE) || "http://localhost:8000";
 
 export const Apiservice = {
     async fetchScore() {

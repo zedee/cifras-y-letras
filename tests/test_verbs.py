@@ -8,7 +8,10 @@ and is skipped when that file is not present.
 """
 import os
 import sqlite3
+import sys
 import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 
@@ -85,6 +88,19 @@ def test_short_words_ignored(resolver):
     assert resolver.resolve(None) is None
 
 
+@pytest.mark.parametrize("form,expected", [
+    # Regression: regular 3rd-person present plurals ('-an'/'-en') and their
+    # subjunctive twins used to produce no de-conjugation candidates at all.
+    ("cantan", "cantar"),
+    ("comen", "comer"),
+    ("parten", "partir"),
+    ("canten", "cantar"),
+    ("cantemos", "cantar"),
+])
+def test_resolve_present_plural_and_subjunctive(resolver, form, expected):
+    assert resolver.resolve(form) == expected
+
+
 def test_irregular_table_keys_are_normalized():
     # Keys are accent-stripped at build time (e.g. 'querría' -> 'querria').
     assert IRREGULAR_FORMS.get("hicimos") == "hacer"
@@ -114,6 +130,10 @@ def test_real_db_matrix():
         ("hicimos", "hacer"),
         ("durmiendo", "dormir"),
         ("canté", "cantar"),
+        # user-reported regression on the live game
+        ("cantan", "cantar"),
+        ("comen", "comer"),
+        ("batean", "batear"),
     ]:
         assert r.resolve(form) == expected, form
     for junk in ["zafacabra", "xyzwq"]:
@@ -177,6 +197,10 @@ if __name__ == "__main__":
         ("veras", "ver"), ("pienso", "pensar"), ("sientes", "sentir"),
         ("amáis", "amar"), ("canté", "cantar"), ("durmiendo", "dormir"),
         ("muriendo", "morir"),
+        # 3rd-person plural present + matching subjunctive (regression: these
+        # endings used to be missing from _PRESENT, so regular forms failed)
+        ("cantan", "cantar"), ("comen", "comer"), ("parten", "partir"),
+        ("cantemos", "cantar"),
     ]
     fails = 0
     for form, expected in cases:

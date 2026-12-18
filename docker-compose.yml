@@ -7,4 +7,7 @@ services:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
+      # Compose reads .env from this folder automatically; ${VAR:-default}
+      # keeps local builds working when no .env exists.
+      - API_BASE=${API_BASE:-http://localhost:8000}
     restart: always

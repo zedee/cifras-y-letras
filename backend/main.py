@@ -1,7 +1,10 @@
+import json
+import os
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from typing import List
 import random
@@ -12,6 +15,11 @@ from backend.engine.letters import LetterEngine
 from backend.engine.scoring import ScoreManager, APPROX_TOLERANCE
 
 app = FastAPI(title="Cifras y Letras API")
+
+# Where the browser should reach the API. Configurable via the API_BASE env
+# var (see .env.example); defaults to local dev. Served to the frontend as a
+# tiny JS file so deploys never require editing source.
+API_BASE = (os.getenv("API_BASE") or "http://localhost:8000").strip()
 
 # Enable CORS
 app.add_middleware(
@@ -31,6 +39,15 @@ game_state = {
 }
 
 # --- API ENDPOINTS ---
+
+@app.get("/api-config.js", include_in_schema=False)
+def api_config_js():
+    """Serves the API base URL as JS (classic script, runs before ES modules)."""
+    return Response(
+        content=f"window.CYL_API_BASE = {json.dumps(API_BASE)};",
+        media_type="application/javascript",
+    )
+
 
 @app.get("/")
 def read_root():

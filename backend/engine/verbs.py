@@ -171,7 +171,11 @@ def _stem_variants(stem):
 # stem boundary (e.g. 'canté' must give stem 'cant', not 'can').
 # ---------------------------------------------------------------------------
 
-_PRESENT = ("o", "as", "a", "amos", "emos", "imos", "ais", "eis", "is")
+# 3rd-person plural present ('cantan', 'comen') and the matching
+# present subjunctive ('que canten') were missing; bare singular
+# '-a'/'-e' are already covered via the preterite tuple below.
+_PRESENT = ("o", "as", "a", "amos", "an", "en", "emos", "imos",
+            "ais", "eis", "is")
 _IMPERFECT = ("aba", "abas", "aban", "bamos", "bais",
               "ia", "ias", "ian", "iamos", "iais")
 _PRETERITE = ("aste", "iste", "aron", "eron", "ste", "ron", "io", "o", "e")
