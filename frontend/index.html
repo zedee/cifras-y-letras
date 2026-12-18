@@ -39,11 +39,11 @@
                     </label>
                 </div>
 
-                <!-- Show-solution-steps control (numbers rounds, exact hits only) -->
+                <!-- Show-solution-steps control (numbers rounds, whenever an exact solution exists) -->
                 <div id="solution-control">
                     <label for="show_solution_toggle" class="toggle-row">
                         <input type="checkbox" id="show_solution_toggle" checked>
-                        <span>Mostrar pasos al acertar el objetivo</span>
+                        <span>Mostrar solución óptima al terminar la ronda</span>
                     </label>
                 </div>
 
@@ -112,7 +112,7 @@
             </div>
         </main>
 
-        <!-- End-of-round overlay: how to reach the target (10 s auto-advance) -->
+        <!-- End-of-round overlay: optimal trail to the target, exact hit or not (10 s auto-advance) -->
         <div id="solution-overlay" class="hidden">
             <div id="solution-card">
                 <h2 id="solution-title">¡Objetivo alcanzado!</h2>

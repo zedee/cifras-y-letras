@@ -18,7 +18,7 @@
     - [x] Implement solver for valid arithmetic expressions (integer-only rule).
     - [x] Implement "Best Approximation" scoring.
     - [x] Structured solution steps (`solve_with_steps`: expr + intermediate result per op).
-    - [x] End-of-round "show steps" overlay on exact hits (10 s auto-advance, skip button, toggle switch).
+    - [x] End-of-round "show steps" overlay whenever an exact solution exists — hit, miss or time-out (10 s auto-advance, skip button, toggle switch).
 - [x] **Milestone 4: Letter Round Engine**
     - [x] Vowel/consonant selection logic.
     - [x] Word-finding algorithm (longest word from letters).

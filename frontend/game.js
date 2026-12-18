@@ -41,7 +41,9 @@ function timersEnabled() {
 }
 
 // ---------------------------------------------------------------------------
-// End-of-round solution steps (numbers rounds, exact hits only)
+// End-of-round solution steps
+// Shown whenever the engine found an exact route to the target — regardless of
+// whether the player actually hit it (exact hit, close miss or time-out).
 // ---------------------------------------------------------------------------
 const SOLUTION_READ_TIME = 10; // seconds to read the steps before auto-advancing
 let solutionCountdownInterval = null;
@@ -65,7 +67,7 @@ function buildSolutionHintHtml(steps) {
     return steps.map((s, i) => `${i + 1}. ${s.expr} = <strong>${s.result}</strong>`).join('<br>');
 }
 
-export function showSolutionOverlay() {
+export function showSolutionOverlay(wasExact = false) {
     const overlay = document.getElementById('solution-overlay');
     if (!overlay) return Promise.resolve(); // Markup missing: never block progression.
 
@@ -74,17 +76,29 @@ export function showSolutionOverlay() {
 
         const steps = Array.isArray(state.currentData?.steps) ? state.currentData.steps : [];
         const target = state.currentData?.target;
+        const titleEl = document.getElementById('solution-title');
         const listEl = document.getElementById('solution-steps');
         const subtitleEl = document.getElementById('solution-subtitle');
 
+        const stepHtml = steps.map(s => `<li>${s.expr} = <strong>${s.result}</strong></li>`).join('');
+
         if (steps.length === 0) {
             // The target was already one of the original numbers.
-            subtitleEl.innerText = `¡Uno de tus números ya era ${target} — sin operaciones!`;
+            titleEl.innerText = '¡Objetivo sin operaciones!';
+            subtitleEl.innerText = `Uno de tus números ya era ${target}.`;
             listEl.innerHTML = '';
-        } else {
+        } else if (wasExact) {
+            titleEl.innerText = '¡Objetivo alcanzado!';
             subtitleEl.innerText = `Así llegabas a ${target}:`;
-            listEl.innerHTML = steps.map(s => `<li>${s.expr} = <strong>${s.result}</strong></li>`).join('');
+            listEl.innerHTML = stepHtml;
+        } else {
+            titleEl.innerText = 'La solución óptima era:';
+            subtitleEl.innerText = `Así se alcanza el objetivo ${target}:`;
+            listEl.innerHTML = stepHtml;
         }
+
+        // Green for an achieved goal; amber when revealing the answer after a miss or timeout.
+        titleEl.style.color = wasExact ? '#28a745' : '#e0a800';
 
         overlay.classList.remove('hidden');
 
@@ -188,7 +202,17 @@ function handleTimeUp() {
         renderer.setInteractionUIVisibility(false);
     }
     renderer.showFeedback('¡Tiempo agotado!', state.score, []);
-    setTimeout(advanceToNextRound, 2000);
+
+    // Even without an answer, reveal the optimal trail when one existed.
+    const canShowSteps = state.currentRoundType === "numbers" &&
+        solutionStepsEnabled() &&
+        state.currentData?.solvable_exact;
+
+    if (canShowSteps) {
+        setTimeout(() => showSolutionOverlay(false).then(advanceToNextRound), 800);
+    } else {
+        setTimeout(advanceToNextRound, 2000);
+    }
 }
 
 export function setPaused(isPaused) {
@@ -520,12 +544,15 @@ export async function submitAnswer() {
         // Pass suggestions to the renderer if they exist
         renderer.showFeedback(feedbackMsg, state.score, scoreData.suggestions || []);
 
-        const isExactNumberHit = state.currentRoundType === "numbers" &&
-            state.currentData && finalValue === state.currentData.target;
+        // Show the optimal trail whenever one exists, hit it or not.
+        const canShowSteps = state.currentRoundType === "numbers" &&
+            solutionStepsEnabled() &&
+            state.currentData?.solvable_exact;
 
-        if (isExactNumberHit && solutionStepsEnabled()) {
-            // Give the "¡Exacto!" a beat, then walk through how the target was reached.
-            setTimeout(() => showSolutionOverlay().then(advanceToNextRound), 700);
+        if (canShowSteps) {
+            // Give the feedback a beat, then walk through how the target was reached.
+            const wasExact = finalValue === state.currentData?.target;
+            setTimeout(() => showSolutionOverlay(wasExact).then(advanceToNextRound), 700);
         } else {
             setTimeout(advanceToNextRound, 2500);
         }
