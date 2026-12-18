@@ -31,6 +31,14 @@
                     </div>
                 </div>
 
+                <!-- Timer control -->
+                <div id="timer-control">
+                    <label for="timers_toggle" class="toggle-row">
+                        <input type="checkbox" id="timers_toggle" checked>
+                        <span>Temporizador (40 s cifras · 30 s letras)</span>
+                    </label>
+                </div>
+
                 <button id="start-game-btn">Empezar / Reiniciar</button>
                 <button id="pause-btn">Pausa</button>
             </div>
@@ -54,6 +62,11 @@
             <div id="round-info">
                 <h2 id="round-title">Bienvenido!</h2>
                 <p id="round-description">Presiona "Empezar" para comenzar.</p>
+            </div>
+
+            <!-- Horizontal time bar (normal mode only) -->
+            <div id="time-bar-wrapper" class="hidden">
+                <div id="time-bar-fill"></div>
             </div>
 
             <div id="game-display">

@@ -14,9 +14,16 @@ window.addEventListener('DOMContentLoaded', async () => {
     renderer.elements.actionBtn.addEventListener('click', game.submitAnswer);
     
     renderer.elements.pauseBtn.addEventListener('click', () => {
-        game.state.isPaused = !game.state.isPaused;
-        // You can add timer logic here later
+        game.setPaused(!game.state.isPaused);
     });
+
+    // Timer switch: unchecking it mid-round stops the clock right away.
+    const timersToggle = document.getElementById('timers_toggle');
+    if (timersToggle) {
+        timersToggle.addEventListener('change', (e) => {
+            if (!e.target.checked) game.stopRoundTimer();
+        });
+    }
 
     renderer.elements.addCalcBtn.addEventListener('click', game.addCalculation);
     renderer.elements.removeCalcBtn.addEventListener('click', game.removeCalculation);

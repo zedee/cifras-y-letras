@@ -343,3 +343,64 @@ footer {
 .hidden {
     display: none !important;
 }
+
+/* --- Timer control & time bar --- */
+#timer-control {
+    background: #f0f0f0;
+    padding: 0.4rem 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    width: max-content;
+    margin-bottom: 0.5rem;
+}
+
+.toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+/* The global input rule stretches text inputs; checkboxes must stay compact */
+.toggle-row input[type="checkbox"] {
+    width: auto;
+    padding: 0;
+    accent-color: #28a745;
+    transform: scale(1.3);
+    cursor: pointer;
+}
+
+#time-bar-wrapper {
+    display: flex;
+    height: 12px;
+    width: min(420px, 100%);
+    margin-top: 1rem;
+    background: #e9ecef;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+#time-bar-fill {
+    height: 100%;
+    width: 100%;
+    background-color: #28a745;
+    transition: width 1s linear, background-color 0.3s ease;
+}
+
+/* Pulse the bar during the final warning stretch */
+#time-bar-wrapper.timebar-low #time-bar-fill {
+    animation: timer-pulse 1s infinite;
+}
+
+@keyframes timer-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
+
+/* Keep the bar static while paused */
+#game-container.paused #time-bar-fill {
+    transition: none;
+}

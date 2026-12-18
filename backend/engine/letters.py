@@ -5,9 +5,31 @@ from typing import List, Tuple, Optional
 class LetterEngine:
     def __init__(self, db_path: str = 'data/game_dictionary.db'):
         self.db_path = db_path
+        # Verb morphology resolver (lazy; gracefully skipped if unavailable)
+        self._verb_resolver = None
+        self._verb_resolver_loaded = False
 
     def _get_db_connection(self):
         return sqlite3.connect(self.db_path)
+
+    def _get_verb_resolver(self):
+        """Return a cached VerbResolver for conjugated-form checks.
+
+        Returns None when the verbs module cannot be loaded, so that plain
+        letter validation still works (graceful degradation).
+        """
+        if not self._verb_resolver_loaded:
+            self._verb_resolver_loaded = True
+            try:
+                try:
+                    from .verbs import VerbResolver
+                except ImportError:
+                    from verbs import VerbResolver
+                self._verb_resolver = VerbResolver.from_db(self.db_path)
+            except Exception as e:  # broken module or missing DB
+                print(f"[letters] verb resolver unavailable: {e}")
+                self._verb_resolver = None
+        return self._verb_resolver
 
     def generate_letters(self, vowel_count: int) -> List[str]:
         """
@@ -224,10 +246,18 @@ class LetterEngine:
         
         conn.close()
 
+        # 5. Conjugated verb forms (RAE models + irregular table). The lemma
+        # dictionary stores infinitives only, so any word that deconjugates
+        # to a known verb counts as valid too.
+        if not is_valid_entry:
+            resolver = self._get_verb_resolver()
+            if resolver and resolver.resolve(word):
+                is_valid_entry = True
+
         if not is_valid_entry:
             return False
-            
-        # 5. Final Letter Pool Verification
+
+        # 6. Final Letter Pool Verification
         return self._check_letter_pool(word, available_letters)
 
     def _check_letter_pool(self, word: str, available_letters: List[str]) -> bool:

@@ -28,6 +28,121 @@ const numberShowDelay = 250;
 // Helper
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+// ---------------------------------------------------------------------------
+// Round timer (game-rules.md: 40 s for numbers, 30 s for letters)
+// ---------------------------------------------------------------------------
+const ROUND_TIME_LIMITS = { numbers: 40, letters: 30 };
+const TIMER_TICK_MS = 1000;
+
+function timersEnabled() {
+    const el = document.getElementById('timers_toggle');
+    return !el || el.checked;
+}
+
+export function startRoundTimer(seconds) {
+    stopRoundTimer();
+    state.roundOver = false;
+    state.timerRemaining = seconds;
+    state.roundTimeLimit = seconds;
+    showTimeBar(true);
+    updateTimerDisplay();
+    state.timerInterval = setInterval(tickTimer, TIMER_TICK_MS);
+}
+
+function tickTimer() {
+    if (state.isPaused || state.roundOver) return; // freeze while paused/finished
+    if (state.timerRemaining <= 0) return;
+    state.timerRemaining -= 1;
+    updateTimerDisplay();
+    if (state.timerRemaining <= 0) {
+        stopRoundTimer();
+        handleTimeUp();
+    }
+}
+
+function formatClock(totalSeconds) {
+    const m = Math.floor(Math.max(totalSeconds, 0) / 60);
+    const s = Math.max(totalSeconds, 0) % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function updateTimerDisplay() {
+    if (renderer.elements.timer) {
+        renderer.elements.timer.innerText = state.isPaused
+            ? '--:--'
+            : formatClock(state.timerRemaining);
+    }
+    const wrap = document.getElementById('time-bar-wrapper');
+    const fill = document.getElementById('time-bar-fill');
+    if (!wrap || !fill) return;
+    const total = state.roundTimeLimit || 1;
+    const ratio = Math.max(state.timerRemaining, 0) / total;
+    fill.style.width = (ratio * 100) + '%';
+    let color = '#28a745';                      // green: more than half left
+    if (ratio <= 0.2) color = '#dc3545';        // red: final warning stretch
+    else if (ratio <= 0.45) color = '#f0ad4e'; // amber: running low
+    fill.style.backgroundColor = color;
+    wrap.classList.toggle('timebar-low', ratio > 0 && ratio <= 0.2);
+}
+
+function showTimeBar(visible) {
+    const wrap = document.getElementById('time-bar-wrapper');
+    if (wrap) wrap.classList.toggle('hidden', !visible);
+}
+
+export function stopRoundTimer() {
+    if (state.timerInterval !== null) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+    }
+    showTimeBar(false);
+}
+
+function handleTimeUp() {
+    state.roundOver = true;
+    renderer.elements.userInput.disabled = true;
+    renderer.elements.actionBtn.disabled = true;
+    if (state.currentRoundType === "numbers") {
+        renderer.setInteractionUIVisibility(false);
+    }
+    renderer.showFeedback('¡Tiempo agotado!', state.score, []);
+    setTimeout(advanceToNextRound, 2000);
+}
+
+export function setPaused(isPaused) {
+    state.isPaused = isPaused;
+    const container = document.getElementById('game-container');
+    if (container) container.classList.toggle('paused', isPaused);
+    updateTimerDisplay();
+}
+
+// Shared end-of-round flow (used by submitAnswer and handleTimeUp).
+function advanceToNextRound() {
+    renderer.setInput("", false);
+    if (state.currentRoundType === "numbers") {
+        renderer.setInput("", false, "", "default");
+    }
+
+    if (state.practice_mode) {
+        state.currentRound++;
+        renderer.setRoundInfo("Ronda " + state.currentRound, "Cargando...", "");
+        setTimeout(() => {
+            startGame(); 
+        }, 1000);
+    } else {
+        if (state.currentRound > 6) {
+            alert("¡Juego Terminado!");
+            location.reload();
+        } else {
+            state.currentRound++;
+            renderer.setRoundInfo("Ronda " + state.currentRound, "Cargando...", "");
+            setTimeout(() => {
+                startGame(); 
+            }, 1000);
+        }
+    }
+}
+
 export async function loadInitialScore() {
     const data = await Apiservice.fetchScore();
     if (data) {
@@ -47,7 +162,7 @@ export async function resetScore() {
 }
 
 export function handleChipClick(index) {
-    if (currentNumbers[index].isUsed) return;
+    if (state.roundOver || currentNumbers[index].isUsed) return;
 
     if (selectedA === null) {
         selectedA = index;
@@ -61,11 +176,13 @@ export function handleChipClick(index) {
 }
 
 export function selectOperation(op) {
+    if (state.roundOver) return;
     selectedOp = op;
     renderer.setOpBtnActive(op);
 }
 
 export function addCalculation() {
+    if (state.roundOver) return;
     if (selectedA === null || selectedB === null || selectedOp === null) {
         alert("Selecciona dos números y una operación.");
         return;
@@ -128,6 +245,8 @@ export function removeCalculation() {
 }
 
 export async function startGame() {
+    stopRoundTimer();
+    state.roundOver = false;
     await resetScore();
 
     // Capture Practice Mode settings from UI
@@ -191,8 +310,10 @@ export async function startGame() {
 
             renderer.setTargetVisibility(targetNumberDiv, true);
             
-            if (!state.practice_mode) {
-                // startTimer(); 
+            if (!state.practice_mode && timersEnabled()) {
+                startRoundTimer(ROUND_TIME_LIMITS.numbers);
+            } else {
+                stopRoundTimer();
             }
 
         } else {
@@ -237,12 +358,19 @@ window.onVowelSelected = async (vowelCount) => {
         renderer.renderLetters(data.letters);
         renderer.setInteractionUIVisibility(false);
 
-        // NEW: Add real-time dimming logic
+        // Real-time dimming of unused letters (listener attached only once)
         const inputEl = document.getElementById('user-input');
-        if (inputEl) {
+        if (inputEl && !inputEl.dataset.dimAttached) {
             inputEl.addEventListener('input', (e) => {
                 renderer.dimLetters(e.target.value);
             });
+            inputEl.dataset.dimAttached = '1';
+        }
+
+        if (!state.practice_mode && timersEnabled()) {
+            startRoundTimer(ROUND_TIME_LIMITS.letters);
+        } else {
+            stopRoundTimer();
         }
 
     } catch (e) {
@@ -252,6 +380,7 @@ window.onVowelSelected = async (vowelCount) => {
 };
 
 export async function submitAnswer() {
+    if (state.roundOver) return;
     let finalValue = null;
     
     // USE currentRoundType INSTEAD OF % 2
@@ -288,6 +417,7 @@ export async function submitAnswer() {
         const oldScore = state.score;
         state.score = scoreData.main_score;
         renderer.updateScore(state.score, state.powerPoints);
+        stopRoundTimer(); // freeze the clock once the answer is in
 
         let feedbackMsg = "";
         if (state.currentRoundType === "numbers") {
@@ -303,31 +433,7 @@ export async function submitAnswer() {
         // Pass suggestions to the renderer if they exist
         renderer.showFeedback(feedbackMsg, state.score, scoreData.suggestions || []);
 
-        setTimeout(() => {
-            renderer.setInput("", false);
-            if (state.currentRoundType === "numbers") {
-                renderer.setInput("", false, "", "default");
-            }
-
-            if (state.practice_mode) {
-                state.currentRound++;
-                renderer.setRoundInfo("Ronda " + state.currentRound, "Cargando...", "");
-                setTimeout(() => {
-                    startGame(); 
-                }, 1000);
-            } else {
-                if (state.currentRound > 6) {
-                    alert("¡Juego Terminado!");
-                    location.reload();
-                } else {
-                    state.currentRound++;
-                    renderer.setRoundInfo("Ronda " + state.currentRound, "Cargando...", "");
-                    setTimeout(() => {
-                        startGame(); 
-                    }, 1000);
-                }
-            }
-        }, 2500);
+        setTimeout(advanceToNextRound, 2500);
 
     } catch (e) {
         console.error(e);
