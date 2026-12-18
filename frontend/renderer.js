@@ -149,6 +149,31 @@ export function updateHistory(history) {
     elements.historyEl.scrollTop = elements.historyEl.scrollHeight;
 }
 
+// ---------------------------------------------------------------------------
+// Non-blocking toast: brief status notices that must NOT wipe the play area
+// (e.g. the Practice Mode time-out reminder). Fixed near the top of the page.
+// ---------------------------------------------------------------------------
+
+let toastTimer = null;
+
+export function showToast(message, durationMs = 2500) {
+    const existing = document.getElementById('global-toast');
+    if (existing) existing.remove();
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+
+    const toast = document.createElement('div');
+    toast.id = 'global-toast';
+    toast.className = 'global-toast';
+    toast.setAttribute('role', 'status');
+    toast.textContent = message;
+    document.body.appendChild(toast);
+
+    toastTimer = setTimeout(() => {
+        toast.classList.add('leaving');
+        setTimeout(() => toast.remove(), 350); // matches the CSS fade-out
+    }, durationMs);
+}
+
 export function showFeedback(message, score, suggestions = []) {
     let suggestionsHtml = "";
     if (suggestions.length > 0) {
@@ -197,6 +222,7 @@ export function setOpBtnNone() {
  * Renders letters as individual spans inside a wrapper to allow for dimming effects.
  */
 export function renderLetters(letters) {
+    closeAccentPicker(); // dismiss any lingering accent popover from the prior round
     elements.contentArea.innerHTML = ""; // Clear previous content
     const wrapper = document.createElement('div');
     wrapper.id = "letters-pool-wrapper";
@@ -207,6 +233,14 @@ export function renderLetters(letters) {
         span.innerText = char;
         span.className = "letter-chip";
         span.dataset.char = char;
+        // Mobile-friendly: tapping a tile appends it to the answer field
+        // (manual typing keeps working, with the same availability limits).
+        // Selecting any non-vowel letter also dismisses a pending accent
+        // choice ("pick another letter and it disappears").
+        span.addEventListener('click', () => {
+            appendPoolLetterToInput(char);
+            if (!'AEIOU'.includes(normalizePoolChar(char))) closeAccentPicker();
+        });
         wrapper.appendChild(span);
     });
 
@@ -220,12 +254,14 @@ export function renderLetters(letters) {
  */
 export function dimLetters(inputValue) {
     const spans = elements.contentArea.querySelectorAll('.letter-chip');
-    const inputValueToUpper = inputValue.toUpperCase();
-    
-    // Create a frequency map of letters used in the input
+
+    // Create a frequency map of letters used in the input, accent-normalized:
+    // typed 'Á' must consume/dim the plain 'A' tile exactly like the pool
+    // sanitizer does ('REÑIRÁ' dims both A and Ñ tiles).
     const charCounts = {};
-    for (const char of inputValueToUpper) {
-        charCounts[char] = (charCounts[char] || 0) + 1;
+    for (const char of String(inputValue ?? '')) {
+        const key = normalizePoolChar(char);
+        charCounts[key] = (charCounts[key] || 0) + 1;
     }
 
     // Reset all chips, then dim the ones already consumed by the input.
@@ -238,6 +274,177 @@ export function dimLetters(inputValue) {
             charCounts[char]--;
         }
     });
+}
+
+// ---------------------------------------------------------------------------
+// Letter-pool interaction: tap-to-type + per-tile availability limits.
+// The tiles rendered by renderLetters() are the source of truth for which
+// letters exist and how many copies there are; anything typed or tapped must
+// fit within that stock (e.g. a single 'A' tile can never produce "AA").
+// ---------------------------------------------------------------------------
+
+/** Maps a typed character onto the tile letter it may consume. */
+export function normalizePoolChar(ch) {
+    const upper = ch.toUpperCase();
+    if (upper === 'Ñ') return 'Ñ';   // Ñ is its own tile letter
+    // Tiles are never accented, so 'a' consumes an 'A' tile and an accented
+    // keystroke ('á', etc.) does too.
+    return upper.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/** Letter -> available copies, read from the chips currently rendered. */
+function getPoolLetterCounts() {
+    const counts = {};
+    elements.contentArea.querySelectorAll('.letter-chip').forEach(span => {
+        const char = span.dataset.char;
+        counts[char] = (counts[char] || 0) + 1;
+    });
+    return counts;
+}
+
+/** Pure filter: keeps only characters that fit within `counts` stock. */
+export function filterValueToPool(value, counts) {
+    const used = {};
+    let out = '';
+    for (const ch of String(value ?? '')) {
+        const key = normalizePoolChar(ch);
+        if (!counts[key]) continue;                       // not a tile letter
+        if ((used[key] || 0) >= counts[key]) continue;    // stock exhausted
+        used[key] = (used[key] || 0) + 1;
+        out += ch;                                        // keep the typed glyph
+    }
+    return out;
+}
+
+function shakeInput() {
+    const el = elements.userInput;
+    if (!el) return;
+    el.classList.remove('input-rejected');
+    // Force a reflow so repeat rejects within the animation window re-trigger.
+    void el.offsetWidth;
+    el.classList.add('input-rejected');
+}
+
+/** Appends one tapped tile letter to the answer field, respecting stock. */
+export function appendPoolLetterToInput(char) {
+    const inputEl = elements.userInput;
+    if (!inputEl || inputEl.disabled) return false;
+
+    const available = getPoolLetterCounts();
+    const key = normalizePoolChar(char);
+    const typedCount = [...(inputEl.value || '')]
+        .filter(c => normalizePoolChar(c) === key).length;
+
+    if (typedCount >= (available[key] || 0)) {
+        shakeInput();   // no copies left of this tile
+        return false;
+    }
+
+    inputEl.value = (inputEl.value || '') + char;
+    inputEl.focus();
+    // Reuse the existing pipeline: dimming (game.js) and the sanitizer below.
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+
+    // Touch devices have no reliable accent long-press, so a tapped vowel
+    // gets a one-tap upgrade to its accented form ('A' -> 'Á').
+    if ('AEIOU'.includes(key)) showAccentPicker(key);
+    return true;
+}
+
+// One-time guard on typing/pasting: strip anything the tiles cannot supply so
+// a 3rd 'A' (with only two available) simply never enters the field. Runs
+// before the dimming listener because it is attached first.
+elements.userInput?.addEventListener('input', (e) => {
+    const clean = filterValueToPool(e.target.value, getPoolLetterCounts());
+    if (clean !== e.target.value) {
+        e.target.value = clean;
+        shakeInput();
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Accent picker for tapped vowels (touch devices lack an accent long-press).
+// One picker at a time; it upgrades the trailing letter only if that letter is
+// still the one just tapped, so a late pick never clobbers newer keystrokes.
+// ---------------------------------------------------------------------------
+
+const ACCENTED_FORMS = { A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú' };
+
+let accentPickerEl = null;
+let accentPickerTimer = null;
+let accentPickerOutsideHandler = null;
+
+export function closeAccentPicker() {
+    if (accentPickerEl) { accentPickerEl.remove(); accentPickerEl = null; }
+    if (accentPickerTimer) { clearTimeout(accentPickerTimer); accentPickerTimer = null; }
+    if (accentPickerOutsideHandler) {
+        document.removeEventListener('pointerdown', accentPickerOutsideHandler);
+        accentPickerOutsideHandler = null;
+    }
+}
+
+export function showAccentPicker(baseChar) {
+    const accentChar = ACCENTED_FORMS[baseChar];
+    if (!accentChar) return;   // consonants (and Ñ) carry no accents
+
+    closeAccentPicker();       // single instance: a newer tap replaces the old one
+
+    const picker = document.createElement('div');
+    picker.className = 'accent-picker';
+    picker.setAttribute('role', 'group');
+    picker.setAttribute('aria-label', `Acentuar ${baseChar}`);
+
+    const hint = document.createElement('span');
+    hint.className = 'accent-picker-hint';
+    hint.textContent = '¿Con tilde?';
+
+    const pickBtn = document.createElement('button');
+    pickBtn.type = 'button';
+    pickBtn.className = 'accent-pick-btn';
+    pickBtn.textContent = `${baseChar} \u2192 ${accentChar}`;
+    pickBtn.addEventListener('click', () => {
+        applyAccentToLastLetter(baseChar, accentChar);
+        closeAccentPicker();
+    });
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'accent-picker-close';
+    closeBtn.textContent = '\u2715';
+    closeBtn.setAttribute('aria-label', 'Cerrar');
+    closeBtn.addEventListener('click', closeAccentPicker);
+
+    picker.append(hint, pickBtn, closeBtn);
+    document.body.appendChild(picker);
+    accentPickerEl = picker;
+
+    // CSS positions the picker at the side edge (vertically centred) so it
+    // never covers the pool or the field while the player keeps typing.
+
+    accentPickerTimer = setTimeout(closeAccentPicker, 4000);
+    accentPickerOutsideHandler = (e) => {
+        if (!picker.contains(e.target)) closeAccentPicker();
+    };
+    document.addEventListener('pointerdown', accentPickerOutsideHandler);
+}
+
+function applyAccentToLastLetter(baseChar, accentChar) {
+    const inputEl = elements.userInput;
+    if (!inputEl) return;
+
+    const chars = [...(inputEl.value || '')];
+    const last = chars.at(-1);
+    // Only upgrade when the tapped letter is still trailing; otherwise the
+    // player has typed ahead and we silently do nothing.
+    if (!last || normalizePoolChar(last) !== baseChar) return;
+
+    chars[chars.length - 1] = /[a-z]/.test(last)
+        ? accentChar.toLowerCase()
+        : accentChar;
+    inputEl.value = chars.join('');
+    inputEl.focus();
+    // Re-run dimming/sanitizing so the accented glyph is accounted for.
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 export function showVowelSelection() {

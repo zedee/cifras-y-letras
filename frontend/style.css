@@ -407,6 +407,9 @@ footer {
     color: var(--text-strong);
     font-weight: bold;
     user-select: none;
+    cursor: pointer;              /* tiles are tappable: they type into the field */
+    touch-action: manipulation;   /* kill double-tap-zoom delay on mobile */
+    transition: transform 0.1s ease, background-color 0.15s ease;
     padding: 0.05rem;
     background: white;
     border-radius: 4px;
@@ -427,6 +430,104 @@ footer {
 
 /* Consumed by the current input (see dimLetters) */
 .letter-chip.dimmed { color: var(--surface-disabled); }
+
+/* Press feedback for tapped tiles */
+.letter-chip:not(.dimmed):active { transform: scale(0.88); background-color: var(--surface-disabled); }
+
+/* Brief nudge when a typed/tapped letter exceeds the tile stock */
+@keyframes input-reject-shake {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-4px); }
+    75%      { transform: translateX(4px); }
+}
+
+.input-rejected { animation: input-reject-shake 0.18s ease; }
+
+/* === Accent picker (tapped vowels, touch devices) ===
+   Side-docked (right edge, vertically centred) so it never covers the pool
+   or the answer field. Dismisses on pick, tap-outside, timeout, or when the
+   player selects any other letter. */
+.accent-picker {
+    position: fixed;
+    top: 50%;
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    transform: translateY(-50%);
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;   /* compact vertical stack for narrow phones */
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.55rem;
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    animation: accent-picker-pop 0.18s ease;
+}
+
+@keyframes accent-picker-pop {
+    from { opacity: 0; transform: translateY(-50%) translateX(14px); }
+    to   { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+
+.accent-picker-hint { font-size: 0.72rem; white-space: nowrap; opacity: 0.9; }
+
+.accent-picker-close {
+    font-size: 0.7rem;
+    padding: 0 0.35rem;
+    line-height: 1.2;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-white);
+    opacity: 0.8;
+    cursor: pointer;
+}
+
+.accent-picker-close:hover { opacity: 1; }
+
+.accent-pick-btn {
+    font-size: 1.1rem;
+    font-weight: bold;
+    padding: 0.3rem 0.7rem;
+    border: none;
+    border-radius: 6px;
+    background-color: var(--color-white);
+    color: var(--color-primary-dark);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.accent-pick-btn:active { transform: scale(0.95); }
+
+/* === Non-blocking status toast (Practice Mode time-up, etc.) === */
+.global-toast {
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1400; /* above the accent picker */
+    max-width: min(92vw, 480px);
+    padding: 0.5rem 1rem;
+    background-color: var(--color-warning);
+    color: var(--color-black);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    font-weight: bold;
+    text-align: center;
+    animation: toast-drop 0.2s ease;
+}
+
+.global-toast.leaving {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+@keyframes toast-drop {
+    from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
 
 /* === 10. Feedback, suggestions & shared panels === */
 .feedback-message {

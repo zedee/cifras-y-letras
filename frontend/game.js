@@ -214,6 +214,13 @@ export function stopRoundTimer() {
 }
 
 function handleTimeUp() {
+    // Practice Mode: a time-out changes nothing about the round itself — no
+    // lock, no advance, no scoring impact. Just a brief notice, then play on.
+    if (state.practice_mode) {
+        renderer.showToast('¡Tiempo agotado! Puedes seguir practicando.');
+        return;
+    }
+
     state.roundOver = true;
     renderer.elements.userInput.disabled = true;
     renderer.elements.actionBtn.disabled = true;
@@ -408,8 +415,9 @@ async function playNumbersRound(data, roundLabel) {
     renderer.setTargetVisibility(targetNumberDiv, true);
     if (freeModeEnabled()) attachFreeBackButton();
 
-    // No clock in Free Mode or Practice Mode; normal mode honours the toggle.
-    if (!state.practice_mode && !freeModeEnabled() && timersEnabled()) {
+    // No clock in Free Mode; practice/normal honour the toggle (a practice
+    // time-out is advisory only — see handleTimeUp).
+    if (!freeModeEnabled() && timersEnabled()) {
         startRoundTimer(ROUND_TIME_LIMITS.numbers);
     } else {
         stopRoundTimer();
@@ -435,7 +443,8 @@ async function playLetterRound(data, roundLabel) {
         inputEl.dataset.dimAttached = '1';
     }
 
-    if (!state.practice_mode && !freeModeEnabled() && timersEnabled()) {
+    // Practice mode honours the toggle too; its time-out only notifies.
+    if (!freeModeEnabled() && timersEnabled()) {
         startRoundTimer(ROUND_TIME_LIMITS.letters);
     } else {
         stopRoundTimer();
