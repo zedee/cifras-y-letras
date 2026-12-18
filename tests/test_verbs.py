@@ -120,6 +120,32 @@ def test_real_db_matrix():
         assert r.resolve(junk) is None, junk
 
 
+def test_pool_ignores_accents():
+    """Tiles are never shown accented; typed diacritics must not break matching.
+
+    ñ deliberately keeps its own identity: the engine emits an Ñ tile, so an
+    Ñ tile serves "año" but a plain N tile does not.
+    """
+    from backend.engine.letters import LetterEngine
+    eng = LetterEngine(db_path="unused.db")  # pool check touches no DB
+    assert eng._check_letter_pool("legión", ["L", "E", "G", "I", "O", "N"]) is True
+    assert eng._check_letter_pool("maíz", ["M", "A", "I", "Z"]) is True
+    assert eng._check_letter_pool("camión", ["C", "A", "M", "I", "O", "N"]) is True
+    assert eng._check_letter_pool("año", ["A", "Ñ", "O"]) is True
+    assert eng._check_letter_pool("año", ["A", "N", "O"]) is False
+
+
+@requires_real_db
+def test_accent_insensitive_word_validation():
+    from backend.engine.letters import LetterEngine
+    eng = LetterEngine(db_path=REAL_DB)
+    tiles_legion = ["L", "E", "G", "I", "O", "N"]  # unaccented, as on the show
+    assert eng.validate_word("Legión", tiles_legion) is True   # reported bug
+    assert eng.validate_word("legión", tiles_legion) is True
+    assert eng.validate_word("legion", tiles_legion) is True   # typed without tilde
+    assert eng.validate_word("camión", ["C", "A", "M", "I", "O", "N"]) is True
+
+
 @requires_real_db
 def test_letters_engine_accepts_conjugated_forms():
     from backend.engine.letters import LetterEngine

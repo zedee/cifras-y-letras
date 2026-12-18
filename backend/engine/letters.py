@@ -2,6 +2,16 @@ import sqlite3
 import random
 from typing import List, Tuple, Optional
 
+# Tiles are shown without diacritics (as on the show), so words must be
+# validated accent-insensitively. Ñ is kept distinct: it has its own tile.
+_ACCENT_MAP = str.maketrans("áéíóúÁÉÍÓÚ", "aeiouAEIOU")
+
+
+def _fold(word: str) -> str:
+    """Strip diacritics for accent-insensitive comparison."""
+    return word.translate(_ACCENT_MAP)
+
+
 class LetterEngine:
     def __init__(self, db_path: str = 'data/game_dictionary.db'):
         self.db_path = db_path
@@ -94,7 +104,7 @@ class LetterEngine:
             current_word_counts = {}
             
             for char in word_clean:
-                upper_char = char.upper()
+                upper_char = _fold(char).upper()  # tiles are unaccented
                 current_word_counts[upper_char] = current_word_counts.get(upper_char, 0) + 1
                 if current_word_counts[upper_char] > letter_pool.get(upper_char, 0):
                     possible = False
@@ -138,6 +148,62 @@ class LetterEngine:
         
         return suggested_words
 
+    @staticmethod
+    def _has_entry(rows, term):
+        """True if any dictionary row matches `term` exactly or accent-folded."""
+        folded_term = _fold(term)
+        for rw in rows:
+            rl = rw.lower()
+            if rl == term or _fold(rl) == folded_term:
+                return True
+            if "," in rl and _fold(rl.split(",")[0]) == folded_term:
+                return True
+        return False
+
+    def _entry_in_db(self, cursor, term):
+        """Accent-insensitive dictionary lookup for `term`.
+
+        1. Exact-prefix LIKE on the term as typed (fast path, single query).
+        2. If that misses and the term carries accents, retry without them;
+           if it carries none, retry with accented variants of its vowels so
+           typing "legion" still finds the DRAE entry "legión".
+
+        Only plain one-parameter LIKE queries are used: no SQL-specific
+        functions (keeps unit-test mocks working and stays portable).
+        Variant probing is capped to keep worst-case scans bounded; words
+        typed with their correct accents always hit the fast path.
+        """
+        rows = self._fetch_prefix(cursor, term)
+        if self._has_entry(rows, term):
+            return True
+
+        folded = _fold(term.lower())
+        if folded != term:
+            rows = self._fetch_prefix(cursor, folded)
+            if self._has_entry(rows, term):
+                return True
+
+        for variant in self._accent_variants(folded)[:8]:
+            rows = self._fetch_prefix(cursor, variant)
+            if self._has_entry(rows, term):
+                return True
+        return False
+
+    @staticmethod
+    def _fetch_prefix(cursor, prefix):
+        # Two statements (execute then fetchall) to stay compatible with the
+        # existing unit-test mocks, whose execute() returns nothing useful.
+        cursor.execute("SELECT word FROM words WHERE word LIKE ?", (f"{prefix}%",))
+        return [r[0] for r in cursor.fetchall()]
+
+    @classmethod
+    def _accent_variants(cls, base):
+        """Single-accent variants of `base` at each plain vowel position."""
+        accents = {"a": "á", "e": "é", "i": "í", "o": "ó", "u": "ú"}
+        return [base[:pos] + accents[ch] + base[pos + 1:]
+                for pos, ch in enumerate(base)
+                if ch in accents]
+
     def validate_word(self, word: str, available_letters: List[str]) -> bool:
         """
         Checks if a word is valid:
@@ -155,14 +221,8 @@ class LetterEngine:
         conn = self._get_db_connection()
         cursor = conn.cursor()
         
-        # 1. Exact match (Dictionary check)
-        is_valid_entry = False
-        cursor.execute("SELECT word FROM words WHERE word LIKE ?", (f"{word}%",))
-        for (row_word,) in cursor.fetchall():
-            row_word_lower = row_word.lower()
-            if row_word_lower == word or ("," in row_word and row_word_lower.split(",")[0] == word):
-                is_valid_entry = True
-                break
+        # 1. Exact match (dictionary check, accent-insensitive)
+        is_valid_entry = self._entry_in_db(cursor, word)
         
         if is_valid_entry:
             conn.close()
@@ -193,12 +253,7 @@ class LetterEngine:
         
         base_irreg = irregular_plurals.get(word)
         if base_irreg:
-            cursor.execute("SELECT word FROM words WHERE word LIKE ?", (f"{base_irreg}%",))
-            for (r_word,) in cursor.fetchall():
-                r_word_lower = r_word.lower()
-                if r_word_lower == base_irreg or ("," in r_word and r_word_lower.split(",")[0] == base_irreg):
-                    is_valid_entry = True
-                    break
+            is_valid_entry = self._entry_in_db(cursor, base_irreg)
 
         # 3. "y -> i" Transition (e.g., "gais" -> "gay", "espráis" -> "espray")
         if not is_valid_entry and word.endswith('is'):
@@ -206,8 +261,7 @@ class LetterEngine:
             base_is = word[:-2]
             if base_is.endswith('y'):
                 candidate = base_is + 'y'
-                cursor.execute("SELECT word FROM words WHERE word LIKE ?", (f"{candidate}%",))
-                if cursor.fetchone():
+                if self._entry_in_db(cursor, candidate):
                     is_valid_entry = True
 
         # 4. General Plural Stripping (-es and -s)
@@ -216,33 +270,21 @@ class LetterEngine:
             if word.endswith('es'):
                 base_es = word[:-2]
                 # Standard -es stripping (e.g., "flores" -> "flor")
-                cursor.execute("SELECT word FROM words WHERE word LIKE ?", (f"{base_es}%",))
-                for (r_word,) in cursor.fetchall():
-                    r_word_lower = r_word.lower()
-                    if r_word_lower == base_es or ("," in r_word and r_word_lower.split(",")[0] == base_es):
-                        is_valid_entry = True
-                        break
+                if self._entry_in_db(cursor, base_es):
+                    is_valid_entry = True
                 
                 # "z" -> "ces" rule: if base_es ends in 'c', check if replacing 'c' with 'z' is a word
                 # This handles cases like "luces" -> "luc" -> "luz"
                 if not is_valid_entry and base_es.endswith('c'):
                     base_z = base_es[:-1] + 'z'
-                    cursor.execute("SELECT word FROM words WHERE word LIKE ?", (f"{base_z}%",))
-                    for (r_word,) in cursor.fetchall():
-                        r_word_lower = r_word.lower()
-                        if r_word_lower == base_z or ("," in r_word and r_word_lower.split(",")[0] == base_z):
-                            is_valid_entry = True
-                            break
+                    if self._entry_in_db(cursor, base_z):
+                        is_valid_entry = True
             
             # Check -s
             if not is_valid_entry and word.endswith('s'):
                 base_s = word[:-1]
-                cursor.execute("SELECT word FROM words WHERE word LIKE ?", (f"{base_s}%",))
-                for (r_word,) in cursor.fetchall():
-                    r_word_lower = r_word.lower()
-                    if r_word_lower == base_s or ("," in r_word and r_word_lower.split(",")[0] == base_s):
-                        is_valid_entry = True
-                        break
+                if self._entry_in_db(cursor, base_s):
+                    is_valid_entry = True
         
         conn.close()
 
@@ -261,17 +303,21 @@ class LetterEngine:
         return self._check_letter_pool(word, available_letters)
 
     def _check_letter_pool(self, word: str, available_letters: List[str]) -> bool:
-        """Helper method to verify if word can be formed with available letters."""
+        """Helper method to verify if word can be formed with available letters.
+
+        Comparison is accent-insensitive (tiles are never displayed accented);
+        ñ remains its own letter since the engine emits an Ñ tile.
+        """
         letter_pool = {}
         for char in available_letters:
-            upper_char = char.upper()
+            upper_char = _fold(char).upper()
             letter_pool[upper_char] = letter_pool.get(upper_char, 0) + 1
 
         current_word_counts = {}
         for char in word:
-            upper_char = char.upper()
+            upper_char = _fold(char).upper()
             current_word_counts[upper_char] = current_word_counts.get(upper_char, 0) + 1
             if current_word_counts[upper_char] > letter_pool.get(upper_char, 0):
                 return False
-        
+
         return True
