@@ -71,10 +71,6 @@
                     <span class="label">Power Points</span>
                     <span id="power-points">0</span>
                 </div>
-                <div class="stat-box">
-                    <span class="label">Tiempo</span>
-                    <span id="timer">00:00</span>
-                </div>
             </div>
 
             <div id="round-info">
@@ -82,9 +78,12 @@
                 <p id="round-description">Presiona "Empezar" para comenzar.</p>
             </div>
 
-            <!-- Horizontal time bar (normal mode only) -->
-            <div id="time-bar-wrapper" class="hidden">
-                <div id="time-bar-fill"></div>
+            <!-- Numeric seconds + horizontal time bar (normal mode only) -->
+            <div id="timer-row" class="hidden">
+                <span id="timer">0</span>
+                <div id="time-bar-wrapper">
+                    <div id="time-bar-fill"></div>
+                </div>
             </div>
 
             <div id="game-display">

@@ -162,17 +162,16 @@ function tickTimer() {
     }
 }
 
-function formatClock(totalSeconds) {
-    const m = Math.floor(Math.max(totalSeconds, 0) / 60);
-    const s = Math.max(totalSeconds, 0) % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
+// Timer shows plain seconds only (rounds always run in whole seconds).
+function formatSeconds(totalSeconds) {
+    return String(Math.max(Math.round(totalSeconds), 0));
 }
 
 function updateTimerDisplay() {
     if (renderer.elements.timer) {
         renderer.elements.timer.innerText = state.isPaused
-            ? '--:--'
-            : formatClock(state.timerRemaining);
+            ? '--'
+            : formatSeconds(state.timerRemaining);
     }
     const wrap = document.getElementById('time-bar-wrapper');
     const fill = document.getElementById('time-bar-fill');
@@ -186,9 +185,10 @@ function updateTimerDisplay() {
     wrap.classList.toggle('timebar-low', ratio > 0 && ratio <= 0.2);
 }
 
+// Shows/hides the whole timer row (numeric seconds + bar together).
 function showTimeBar(visible) {
-    const wrap = document.getElementById('time-bar-wrapper');
-    if (wrap) wrap.classList.toggle('hidden', !visible);
+    const row = document.getElementById('timer-row');
+    if (row) row.classList.toggle('hidden', !visible);
 }
 
 export function stopRoundTimer() {

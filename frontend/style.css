@@ -467,11 +467,28 @@ footer {
 }
 
 /* === 13. Round time bar === */
+/* Timer row: big numeric seconds + the horizontal bar side by side */
+#timer-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1rem; /* spacing moved here from the bar wrapper */
+}
+
+#timer {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--text-strong);
+    /* tabular figures stop the digits jittering as seconds change */
+    font-variant-numeric: tabular-nums;
+    min-width: 2ch; /* keeps the bar from shifting when 100 -> 9 */
+}
+
 #time-bar-wrapper {
     display: flex;
     height: 12px;
     width: min(420px, 100%);
-    margin-top: 1rem;
     background: var(--surface-muted);
     border-radius: 6px;
     overflow: hidden;
