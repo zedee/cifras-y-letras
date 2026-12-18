@@ -17,7 +17,10 @@ export const state = {
     solutionSteps: [],
     free_mode: false,           // live DOM read is authoritative (freeModeEnabled())
     free_preferred: null,      // 'numbers' | 'letters' | 'alternate'
-    free_last_category: null   // last round played in the free loop
+    free_last_category: null,  // last round played in the free loop
+    currentFreeCategory: null, // category of the round currently in play
+    free_last_numbers: null,   // {numbers, target} — prefill for the picker
+    free_last_letters: null    // {consonants, vowelCount} — prefill for the input
 };
 
 // Number Round Interaction State
@@ -386,6 +389,7 @@ async function playNumbersRound(data, roundLabel) {
 
     await renderer.animateNumbers(currentNumbers, numberShowDelay);
     renderer.setTargetVisibility(targetNumberDiv, true);
+    if (freeModeEnabled()) attachFreeBackButton();
 
     // No clock in Free Mode or Practice Mode; normal mode honours the toggle.
     if (!state.practice_mode && !freeModeEnabled() && timersEnabled()) {
@@ -403,6 +407,7 @@ async function playLetterRound(data, roundLabel) {
                           "Escribe la palabra más larga que puedas formar.");
     renderer.renderLetters(data.letters);
     renderer.setInteractionUIVisibility(false);
+    if (freeModeEnabled()) attachFreeBackButton();
 
     // Real-time dimming of unused letters (listener attached only once)
     const inputEl = document.getElementById('user-input');
@@ -428,9 +433,41 @@ function freeModeEnabled() {
     return !el || el.checked;
 }
 
+// Small "Volver" control shown during a Modo Libre round so the player can
+// bail out to the setup screen (score untouched — that's what the header's
+// Empezar/Reiniciar is for).
+function attachFreeBackButton() {
+    const contentArea = renderer.elements.contentArea;
+    if (!contentArea || document.getElementById('free-back-btn')) return;
+    const backBtn = document.createElement('button');
+    backBtn.id = 'free-back-btn';
+    backBtn.className = 'free-link-btn';
+    backBtn.textContent = '\u21a9 Volver a la selecci\u00f3n';
+    backBtn.onclick = () => window.onFreeRoundCancel && window.onFreeRoundCancel();
+    contentArea.appendChild(backBtn);
+}
+
 window.onFreeCategoryPicked = (category) => {
     state.free_preferred = category; // "numbers" | "letters" | "alternate"
     startFreeSetup();
+};
+
+// Bail out of the round in play: back to its setup screen, score intact.
+window.onFreeRoundCancel = () => {
+    stopRoundTimer(); // no clock should be running, but be defensive
+    dismissSolutionOverlay();
+    startFreeSetup(state.currentFreeCategory || state.free_last_category || "numbers");
+};
+
+// From a setup screen back to the category chooser.
+window.onFreeBackToChooser = () => {
+    renderer.clearContent();
+    renderer.setRoundInfo(
+        "Modo Libre",
+        "Elige tus cifras o letras, como en el programa.",
+        "Sin reloj: repite las rondas que quieras mientras ves la TV."
+    );
+    renderer.showFreeCategoryChooser();
 };
 
 function nextFreeCategory() {
@@ -446,11 +483,20 @@ export function startFreeSetup(forcedCategory = null, errorMessage = "") {
     if (category === "numbers") {
         renderer.setRoundInfo("Modo Libre: Números", "Elige tus seis cifras y el número objetivo.",
                               "Sin reloj — tómate tu tiempo.");
-        renderer.showNumberSelectionScreen({ onConfirm: handleFreeNumbersSetup, error: errorMessage });
+        renderer.showNumberSelectionScreen({
+            onConfirm: handleFreeNumbersSetup,
+            error: errorMessage,
+            initial: state.free_last_numbers // prefill last try for quick variations
+        });
     } else {
         renderer.setRoundInfo("Modo Libre: Letras", "Escribe tus consonantes y elige las vocales.",
                               "Sin reloj — tómate tu tiempo.");
-        renderer.showLetterSelectionScreen({ onConfirm: handleFreeLettersSetup, error: errorMessage });
+        renderer.showLetterSelectionScreen({
+            onConfirm: handleFreeLettersSetup,
+            error: errorMessage,
+            initialConsonants: state.free_last_letters ? state.free_last_letters.consonants : "",
+            initialVowelCount: state.free_last_letters ? state.free_last_letters.vowelCount : 3
+        });
     }
 }
 
@@ -459,6 +505,8 @@ async function handleFreeNumbersSetup(numbers, target) {
     try {
         const data = await Apiservice.fetchFreeStartNumbers(numbers, target);
         state.free_last_category = "numbers";
+        state.currentFreeCategory = "numbers";
+        state.free_last_numbers = { numbers, target };
         await playNumbersRound(data, "Modo Libre: Números — objetivo " + data.target);
     } catch (e) {
         console.error(e);
@@ -472,6 +520,8 @@ async function handleFreeLettersSetup(consonants, vowelCount) {
     try {
         const data = await Apiservice.fetchFreeLetters(consonants, vowelCount);
         state.free_last_category = "letters";
+        state.currentFreeCategory = "letters";
+        state.free_last_letters = { consonants, vowelCount };
         await playLetterRound(data, "Modo Libre: Letras");
     } catch (e) {
         console.error(e);

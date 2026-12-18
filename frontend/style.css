@@ -639,3 +639,31 @@ footer {
     align-items: center;
     justify-content: center;
 }
+
+/* Small ghost-style navigation buttons (Modo Libre) */
+.free-link-btn {
+    margin-top: 14px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    background: transparent;
+    color: #007bff;
+    border: 1px solid #007bff;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.free-link-btn:hover {
+    background: rgba(0, 123, 255, 0.08);
+}
+
+/* Back button shown during a free-mode round */
+#free-back-btn {
+    display: block;
+    margin: 14px auto 0;
+}
+
+/* Marks the vowel count last used / prefilled on the letters screen */
+.vowel-btn.free-vowel-preferred {
+    border: 2px solid #28a745;
+    background: #eaf7ee;
+}

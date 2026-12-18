@@ -36,6 +36,8 @@
     - [x] Numbers: pick any 6 from the full palette (1-10, 25, 50, 75, 100) + custom target (1-999).
     - [x] Letters: type your own consonants + vowel count (always 10 letters total).
     - [x] No timer; endless loop of setups; solution-steps overlay still available.
+    - [x] In-round “Volver a la selección” + back-to-chooser navigation (score untouched; header button = full restart).
+    - [x] Setup screens prefill the last tried numbers/target/consonants for quick variations.
 
 ## Phase 3: Advanced Rounds & Scoring
 - [] **Milestone 5: Duel & Endgame Engines**

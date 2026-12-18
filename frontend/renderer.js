@@ -339,8 +339,14 @@ export function showFreeCategoryChooser() {
     });
 }
 
-export function showNumberSelectionScreen({ onConfirm, error = "" } = {}) {
+export function showNumberSelectionScreen({ onConfirm, error = "", initial = null } = {}) {
     const selection = [];
+    // Prefill with the last tried combination so quick variations are one tap away.
+    if (initial && Array.isArray(initial.numbers)) {
+        for (const v of initial.numbers.slice(0, 6)) {
+            if (selection.length < 6 && FREE_NUMBER_POOL.includes(v)) selection.push(v);
+        }
+    }
     elements.contentArea.innerHTML = `
         <div class="free-setup">
             <h3>Elige tus 6 cifras</h3>
@@ -352,8 +358,11 @@ export function showNumberSelectionScreen({ onConfirm, error = "" } = {}) {
                 <input type="number" id="free-target-input" min="1" max="999" step="1" placeholder="Objetivo (p. ej. 748)">
                 <button id="free-numbers-play" disabled>Jugar</button>
             </div>
+            <button id="free-back-to-chooser" class="free-link-btn">← Tipos de ronda</button>
         </div>
     `;
+    document.getElementById('free-back-to-chooser').onclick =
+        () => window.onFreeBackToChooser && window.onFreeBackToChooser();
 
     renderFreeError(elements.contentArea.querySelector('.free-setup'), error);
 
@@ -387,10 +396,11 @@ export function showNumberSelectionScreen({ onConfirm, error = "" } = {}) {
     playBtn.onclick = () => {
         if (!playBtn.disabled && onConfirm) onConfirm(selection.slice(), Number(targetInput.value));
     };
+    if (initial && initial.target != null) targetInput.value = String(initial.target);
     refresh();
 }
 
-export function showLetterSelectionScreen({ onConfirm, error = "" } = {}) {
+export function showLetterSelectionScreen({ onConfirm, error = "", initialConsonants = "", initialVowelCount = 3 } = {}) {
     elements.contentArea.innerHTML = `
         <div class="free-setup">
             <h3>Tus consonantes</h3>
@@ -404,12 +414,16 @@ export function showLetterSelectionScreen({ onConfirm, error = "" } = {}) {
                 <button class="vowel-btn free-choice-btn" data-count="6">6</button>
             </div>
             <p id="free-letters-hint" class="free-counter"></p>
+            <button id="free-back-to-chooser" class="free-link-btn">← Tipos de ronda</button>
         </div>
     `;
 
     renderFreeError(elements.contentArea.querySelector('.free-setup'), error);
+    document.getElementById('free-back-to-chooser').onclick =
+        () => window.onFreeBackToChooser && window.onFreeBackToChooser();
 
     const input = document.getElementById('free-consonants-input');
+    if (initialConsonants) input.value = initialConsonants;
     const hint = document.getElementById('free-letters-hint');
 
     const cleanConsonants = () => (input.value || '').toUpperCase().replace(/\s+/g, '');
@@ -417,6 +431,10 @@ export function showLetterSelectionScreen({ onConfirm, error = "" } = {}) {
         const n = [...cleanConsonants()].length;
         hint.innerText = `Consonantes escritas: ${n} — necesitarás 7 con 3 vocales, 6 con 4, 5 con 5 o 4 con 6.`;
     };
+
+    // Highlight the vowel button matching the prefilled/last-used count.
+    const preferredBtn = elements.contentArea.querySelector(`.vowel-btn[data-count="${initialVowelCount}"]`);
+    if (preferredBtn) preferredBtn.classList.add('free-vowel-preferred');
 
     elements.contentArea.querySelectorAll('.vowel-btn').forEach(btn => {
         btn.onclick = () => {
