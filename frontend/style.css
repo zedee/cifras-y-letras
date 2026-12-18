@@ -545,6 +545,13 @@ footer {
 /* Letters reveal modal: one word per line, no ordinals (it's an <ol> by default) */
 .word-reveal { list-style: none; padding-left: 0; }
 
+/* Muted "(7)"-style letter counts beside each revealed word */
+.word-count {
+    color: var(--text-muted);
+    font-weight: normal;
+    font-size: 0.85em;
+}
+
 /* Generic centered panel (vowel selection) = feedback wrap */
 .centered-panel,
 .feedback-wrap {

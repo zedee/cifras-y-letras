@@ -189,7 +189,10 @@ export function showWordSuggestionsModal(suggestions = []) {
         titleEl.innerText = 'Posibles palabras con esas letras:';
         titleEl.classList.toggle('solution-title-miss', false);
         subtitleEl.innerText = 'Una por longitud, de mayor a menor:';
-        listEl.innerHTML = sorted.map(w => `<li>${w}</li>`).join('');
+        // Word + letter count, e.g. "mengano (7)".
+        listEl.innerHTML = sorted.map(w =>
+            `<li>${w} <span class="word-count">(${w.length})</span></li>`
+        ).join('');
         listEl.classList.add('word-reveal'); // unnumbered: these are words, not steps
     }
 
