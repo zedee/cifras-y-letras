@@ -415,7 +415,8 @@ footer {
 
     @media screen and (min-width: 480px) {
         padding: 0.3rem;
-        font-size: 1.6rem;        
+        font-size: 1.6rem;
+        width: 2rem; /* was missing: box must grow with the font, else glyphs overflow */
     }
 
     @media screen and (min-width: 820px) {
