@@ -2,11 +2,48 @@
 // fallback keeps opening index.html without a server behaving like before.
 const API_BASE = (typeof window !== "undefined" && window.CYL_API_BASE) || "http://localhost:8000";
 
+// Hardening against two real failure modes seen in testing:
+//  1. A request that never settles would leave the UI frozen on a spinner
+//     forever ("Enviando respuesta..." with no end). Every call is now capped
+//     at REQUEST_TIMEOUT_MS, after which it rejects and callers show errors.
+//  2. Non-2xx responses used to be parsed as if they were data: a 500's
+//     detail object flowed into scoring with main_score undefined. Now every
+//     non-ok response becomes a thrown Error carrying the FastAPI detail.
+const REQUEST_TIMEOUT_MS = 15000;
+
+async function fetchWithTimeout(url, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+        return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function requestJson(url, options = {}) {
+    const response = await fetchWithTimeout(url, options);
+    if (!response.ok) {
+        let detail = "HTTP " + response.status;
+        try {
+            const j = await response.json();
+            if (j && j.detail) detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail);
+        } catch (_) { /* keep the generic message */ }
+        throw new Error(detail);
+    }
+    return await response.json();
+}
+
+const jsonPost = (body) => ({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+});
+
 export const Apiservice = {
     async fetchScore() {
         try {
-            const response = await fetch(`${API_BASE}/score`);
-            return await response.json();
+            return await requestJson(`${API_BASE}/score`);
         } catch (e) {
             console.error("Error fetching score:", e);
             return null;
@@ -15,8 +52,7 @@ export const Apiservice = {
 
     async fetchStartNumbers() {
         try {
-            const response = await fetch(`${API_BASE}/start-numbers`);
-            return await response.json();
+            return await requestJson(`${API_BASE}/start-numbers`);
         } catch (e) {
             console.error("Error fetching numbers:", e);
             throw e;
@@ -25,8 +61,7 @@ export const Apiservice = {
 
     async fetchStartLetters(vowelCount = 3) {
         try {
-            const response = await fetch(`${API_BASE}/start-letters?vowel_count=${vowelCount}`);
-            return await response.json();
+            return await requestJson(`${API_BASE}/start-letters?vowel_count=${vowelCount}`);
         } catch (e) {
             console.error("Error fetching letters:", e);
             throw e;
@@ -35,12 +70,7 @@ export const Apiservice = {
 
     async submitNumbers(data) {
         try {
-            const response = await fetch(`${API_BASE}/submit-numbers`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-            return await response.json();
+            return await requestJson(`${API_BASE}/submit-numbers`, jsonPost(data));
         } catch (e) {
             console.error("Error submitting numbers:", e);
             throw e;
@@ -49,12 +79,7 @@ export const Apiservice = {
 
     async submitLetters(data) {
         try {
-            const response = await fetch(`${API_BASE}/submit-letters`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-            return await response.json();
+            return await requestJson(`${API_BASE}/submit-letters`, jsonPost(data));
         } catch (e) {
             console.error("Error submitting letters:", e);
             throw e;
@@ -63,30 +88,16 @@ export const Apiservice = {
 
     async resetScore() {
         try {
-            const response = await fetch(`${API_BASE}/reset-score`);
-            return await response.json();
+            return await requestJson(`${API_BASE}/reset-score`);
         } catch (e) {
             console.error("Error resetting score:", e);
             throw e;
         }
     },
 
-    // Shared POST helper that surfaces FastAPI validation details as Errors.
+    // Shared POST helper for the free-mode endpoints (same hardened core).
     async _postJson(url, body) {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        });
-        if (!response.ok) {
-            let detail = `HTTP ${response.status}`;
-            try {
-                const j = await response.json();
-                if (j && j.detail) detail = j.detail;
-            } catch (_) { /* keep the generic message */ }
-            throw new Error(detail);
-        }
-        return await response.json();
+        return requestJson(url, jsonPost(body));
     },
 
     async fetchFreeStartNumbers(numbers, target) {

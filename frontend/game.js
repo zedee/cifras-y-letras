@@ -272,7 +272,7 @@ function handleTimeUp() {
     if (state.currentRoundType === "numbers") {
         renderer.setInteractionUIVisibility(false);
     }
-    renderer.showFeedback('¡Tiempo agotado!', state.score, []);
+    renderer.showFeedback('¡Tiempo agotado!', `Puntos actuales: ${state.score}.`);
 
     // Even without an answer, reveal the optimal trail when one existed.
     // Shown for EVERY numbers round (steps toggle on): exact hits get the
@@ -605,8 +605,14 @@ async function handleFreeLettersSetup(consonants, vowelCount) {
  *  the ONLY place that zeroes the points (and restarts from round 1), unlike
  *  the between-rounds flow, which must keep the running total intact. */
 export async function startNewGame() {
-    await resetScore();      // sync backend + local state to 0
-    state.currentRound = 1;  // a fresh game always starts at round 1
+    try {
+        await resetScore();      // sync backend + local state to 0
+    } catch (e) {
+        // A dead/unreachable server must not strand the button: proceed with
+        // a fresh session anyway (the header will show whatever is current).
+        console.error("Score reset failed; starting fresh regardless:", e);
+    }
+    state.currentRound = 1;      // a fresh game always starts at round 1
     return startGame();
 }
 
@@ -762,19 +768,29 @@ export async function submitAnswer() {
         renderer.updateScore(state.score, state.powerPoints);
         stopRoundTimer(); // freeze the clock once the answer is in
 
-        let feedbackMsg = "";
+        let headline = "";
+        let secondary = "";
+        const pointsWon = state.score - oldScore;
         if (state.currentRoundType === "numbers") {
             const target = state.currentData?.target;
             const diff = Math.abs(target - finalValue);
-            if (diff === 0) feedbackMsg = "¡Exacto! ¡Increíble!";
-            else if (diff <= 5) feedbackMsg = "¡Casi! Estás muy cerca.";
-            else feedbackMsg = "Sigue intentándolo.";
+            if (diff === 0) headline = "¡Exacto! ¡Increíble!";
+            else if (diff <= 5) headline = "¡Casi! Estás muy cerca.";
+            else headline = "Sigue intentándolo.";
+            secondary = `Puntos actuales: ${state.score}.`;
         } else {
-            feedbackMsg = `¡Buen intento! Has ganado ${state.score - oldScore} puntos.`;
+            // Letters: judge first, points second — never the old blended
+            // "¡Buen intento! Has ganado 0 puntos" for wrong words.
+            if (pointsWon > 0) {
+                headline = "¡Bien! Palabra correcta.";
+            } else {
+                headline = "¡Bien tirada! Pero la palabra no está en el diccionario.";
+            }
+            secondary = `Has ganado ${pointsWon} puntos.`;
         }
 
         // Feedback first in the play area…
-        renderer.showFeedback(feedbackMsg, state.score);
+        renderer.showFeedback(headline, secondary);
 
         // …then a reveal modal before advancing (same pacing for both types).
         if (state.currentRoundType === "numbers") {

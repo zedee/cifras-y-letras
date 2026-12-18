@@ -175,12 +175,13 @@ export function showToast(message, durationMs = 2500) {
 }
 
 // Suggestions now live in the reveal modal (showWordSuggestionsModal), so the
-// play-area feedback stays a clean two-line summary.
-export function showFeedback(message, score) {
+// play-area feedback stays a clean two-line summary: headline + one caller-
+// supplied line (points won, current total, whatever fits the context).
+export function showFeedback(message, secondaryLine = '') {
     elements.contentArea.innerHTML = `
         <div class="feedback-wrap">
             <h2 class="feedback-message">${message}</h2>
-            <p>Puntos actuales: ${score}</p>
+            ${secondaryLine ? `<p>${secondaryLine}</p>` : ''}
         </div>
     `;
 }
