@@ -475,6 +475,9 @@ async function playNumbersRound(data, roundLabel) {
     } else {
         stopRoundTimer();
     }
+
+    // Every path must re-show the answer row (Modo Libre used to leave it hidden).
+    renderer.toggleControls(true);
 }
 
 async function playLetterRound(data, roundLabel) {
@@ -502,6 +505,9 @@ async function playLetterRound(data, roundLabel) {
     } else {
         stopRoundTimer();
     }
+
+    // Every path must re-show the answer row (Modo Libre used to leave it hidden).
+    renderer.toggleControls(true);
 }
 
 // ---------------------------------------------------------------------------
@@ -782,7 +788,23 @@ export async function submitAnswer() {
         const oldScore = state.score;
         state.score = scoreData.main_score;
         renderer.updateScore(state.score, state.powerPoints);
-        stopRoundTimer(); // freeze the clock once the answer is in
+                stopRoundTimer(); // freeze the clock once the answer is in
+
+        // Optional analytics: send the input sequence when "Guardar secuencias" is checked.
+        const storeToggle = document.getElementById('store_sequences_toggle');
+        if (storeToggle && storeToggle.checked) {
+            const mode = freeModeEnabled() ? 'libre' : 'normal';
+            let seqPayload;
+            if (state.currentRoundType === 'numbers') {
+                seqPayload = { mode: mode, round_type: 'numbers', target: state.currentData && state.currentData.target,
+                               numbers: currentNumbers.map(function (n) { return n.value; }),
+                               history: JSON.stringify(calculationHistory), user_value: finalValue };
+            } else {
+                seqPayload = { mode: mode, round_type: 'letters',
+                               given: (state.currentData && state.currentData.letters) || [], word: finalValue };
+            }
+            Apiservice.storeSequence(seqPayload).catch(function () {}); // fire-and-forget
+        }
 
         let headline = "";
         let secondary = "";

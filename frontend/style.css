@@ -718,7 +718,8 @@ footer {
 #practice-mode-settings,
 #free-mode-settings,
 #timer-control,
-#solution-control {
+#solution-control,
+#store-sequences-control {
     background: var(--surface-box);
     padding: 0.4rem 10px;
     border-radius: var(--radius-md);

@@ -40,6 +40,15 @@ window.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // "Guardar secuencias" toggle: remembered across sessions like the palette.
+    const storeToggle = document.getElementById('store_sequences_toggle');
+    if (storeToggle) {
+        storeToggle.checked = localStorage.getItem('cyg_store_sequences') === '1';
+        storeToggle.addEventListener('change', () => {
+            localStorage.setItem('cyg_store_sequences', storeToggle.checked ? '1' : '');
+        });
+    }
+
     // Modo Libre and Practice Mode are mutually exclusive.
     const freeToggle = document.getElementById('free_mode_toggle');
     const practiceToggle = document.getElementById('practice_mode_toggle');

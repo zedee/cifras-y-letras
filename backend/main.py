@@ -8,6 +8,8 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from typing import List
 import random
+import sqlite3
+from datetime import datetime, timezone
 
 # Import our engines
 from backend.engine.numbers import NumberEngine
@@ -211,6 +213,54 @@ def free_start_letters(data: dict):
     letters = chars + selected_vowels
     random.shuffle(letters)
     return {"letters": letters, "custom": True}
+
+# --- Optional analytics: "Guardar secuencias" -------------------------------------
+# Users opt in via the header toggle; every submitted answer is stored as JSON so it
+# can be exported for later analysis. Kept in its own DB file, separate from the dictionary.
+SEQUENCES_DB = os.path.join("data", "sequences.db")
+
+
+def _sequences_conn():
+    conn = sqlite3.connect(SEQUENCES_DB)
+    # Single-statement schema creation keeps this helper dependency-free and safe to call per request.
+    conn.execute("CREATE TABLE IF NOT EXISTS stored_sequences (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                 "created_at TEXT NOT NULL, mode TEXT, round_type TEXT, payload_json TEXT NOT NULL)")
+    return conn
+
+
+@app.post("/store-sequence")
+def store_sequence(payload: dict):
+    """Store one submitted answer (opt-in). Payload is kept verbatim as JSON."""
+    round_type = payload.get("round_type", "")
+    if round_type not in ("numbers", "letters"):
+        raise HTTPException(status_code=422, detail="round_type debe ser 'numbers' o 'letters'.")
+    conn = _sequences_conn()
+    try:
+        cur = conn.execute(
+            "INSERT INTO stored_sequences (created_at, mode, round_type, payload_json) VALUES (?, ?, ?, ?)",
+            (datetime.now(timezone.utc).isoformat(),
+             str(payload.get("mode", "")), round_type,
+             json.dumps(payload, ensure_ascii=False)))
+        row_id = cur.lastrowid
+        conn.commit()
+    finally:
+        conn.close()
+    return {"stored": True, "id": row_id}
+
+
+@app.get("/store-sequences")
+def list_stored_sequences(limit: int = 100):
+    """Newest-first listing of stored sequences for data analysis."""
+    limit = max(1, min(limit, 1000))
+    conn = _sequences_conn()
+    try:
+        rows = conn.execute(
+            "SELECT id, created_at, mode, round_type, payload_json FROM stored_sequences ORDER BY id DESC LIMIT ?",
+            (limit,)).fetchall()
+    finally:
+        conn.close()
+    return [{"id": r[0], "created_at": r[1], "mode": r[2], "round_type": r[3],
+             "payload": json.loads(r[4])} for r in rows]
 
 @app.post("/submit-numbers")
 def submit_numbers(data: dict):

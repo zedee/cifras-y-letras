@@ -117,5 +117,10 @@ export const Apiservice = {
             console.error("Error starting free letters round:", e);
             throw e;
         }
+    },
+
+    /** Optional analytics ping — failure must never break the game flow. */
+    async storeSequence(payload) {
+        return await this._postJson(`${API_BASE}/store-sequence`, payload);
     }
 };

@@ -75,5 +75,6 @@
       became filled navy chips with white glyphs (used/dimmed states stay flat-muted).
 - [x] Slot-machine target reveal in normal rounds: random digits spin while figures appear, settle
       with a pop on the real value (reduced-motion users get it instantly).
+    - [x] "Guardar secuencias" toggle (checkbox en el header, persistido en localStorage): al enviar una respuesta se guarda un registro JSON en `data/sequences.db` (tabla `stored_sequences`) para análisis posterior; endpoints `POST /store-sequence` y `GET /store-sequences`.
 - [x] Modo Libre bugfixes: grid wrapper hidden on entry/cancel (it lives outside content-area), and
       user-chosen vowels replaced random vowel draws (max 10 letters, ≥2 consonants + ≥1 vocal).
