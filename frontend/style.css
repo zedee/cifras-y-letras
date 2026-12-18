@@ -1,12 +1,48 @@
+/* ============================================================================
+   Cifras y Letras — Solo Mode stylesheet
+   Organized in sections; design tokens live in :root below.
+
+   1. Design tokens          7. Pause state
+   2. Base layout            8. Number round interaction
+   3. Stats                  9. Letter round
+   4. Buttons               10. Feedback & suggestions (+ shared panels)
+   5. Main content          11. Utilities & former-inline replacements
+   6. Controls & inputs     12. Header settings & toggles + time bar
+                            13. Solution overlay (Modo Libre / end of round)
+                            14. Modo Libre setup screens
+   ============================================================================ */
+
+/* === 1. Design tokens === */
 :root {
-    --cyl--number-button-width: 50px;
-    
-    @media screen and (max-width: 640px) {
-        --cyl--number-button-width: 24px;
-    }
+    /* Status / brand colors */
+    --color-primary: #007bff;
+    --color-primary-dark: #0056b3;
+    --color-success: #28a745;
+    --color-success-dark: #1e7e34;
+    --color-warning: #ffc107;
+    --color-warning-dark: #e0a800;
+    --color-danger: #dc3545;
+    --color-grey: #6c757d;
+
+    /* Text shades (from darkest to faintest) */
+    --text-strong: #333;   /* letter chips, main body copy */
+    --text-soft: #555;     /* subtitles, counters, suggestion titles */
+    --text-muted: #666;    /* labels, descriptions, hint text */
+    --text-faint: #999;    /* grid captions, footer */
+
+    /* Surfaces */
+    --surface-panel: #f8f9fa;
+    --surface-muted: #e9ecef;
+
+    /* Sizing */
+    --chip-size: 50px; /* number chips (calculator & palette) */
 }
 
-/* --- Base Styles --- */
+@media screen and (max-width: 640px) {
+    :root { --chip-size: 24px; }
+}
+
+/* === 2. Base layout === */
 body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background-color: #f0f2f5;
@@ -22,13 +58,12 @@ body {
     background: white;
     padding: 2rem;
     border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
     width: 90%;
     max-width: 720px;
-    text-align: center;    
+    text-align: center;
 }
 
-/* --- Header & Stats --- */
 header {
     display: flex;
     justify-content: space-between;
@@ -39,18 +74,28 @@ header {
     gap: 1rem;
 }
 
+header h1 { margin: 0; }
+
+.header-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* === 3. Stats === */
 .stats {
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    
+
     @media screen and (min-width: 720px) {
         flex-direction: row;
     }
 }
 
 .stat-box {
-    background: #e9ecef;
+    background: var(--surface-muted);
     padding: 0.5rem 1rem;
     border-radius: 8px;
 }
@@ -62,10 +107,10 @@ header {
     color: #666;
 }
 
-/* --- Buttons --- */
+/* === 4. Buttons === */
 button {
     padding: 0.8rem 1.5rem;
-    background-color: #007bff;
+    background-color: var(--color-primary);
     color: white;
     border: none;
     border-radius: 8px;
@@ -74,43 +119,32 @@ button {
     transition: background-color 0.2s;
 }
 
-button:hover {
-    background-color: #0056b3;
-}
+button:hover { background-color: var(--color-primary-dark); }
 
 #start-game-btn {
-    background-color: #28a745;
+    background-color: var(--color-success);
     margin-top: 0.5rem;
     padding: 0.5rem 1rem;
     font-size: 0.8rem;
 }
 
-#start-game-btn:hover {
-    background-color: #1e7e34;
-}
+#start-game-btn:hover { background-color: var(--color-success-dark); }
 
 #action-btn:disabled {
     background-color: #ccc;
     cursor: not-allowed;
 }
+/* === 5. Main content === */
+main { margin-bottom: 1rem; }
 
-/* --- Main Content --- */
-main {
-    margin-bottom: 1rem;
-}
+#round-info h2 { margin-bottom: 0.5rem; }
 
-#round-info h2 {
-    margin-bottom: 0.5rem;
-}
-
-#content-area h3 {
-    margin: 0;
-}
+#content-area h3 { margin: 0; }
 
 #game-display {
     margin: 2rem 0;
     padding: 1.4rem;
-    background: #f8f9fa;
+    background: var(--surface-panel);
     border-radius: 8px;
     min-height: 150px;
     font-size: 1.5rem;
@@ -126,13 +160,7 @@ main {
     }
 }
 
-#number-chips-container {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-/* --- Controls & Input --- */
+/* === 6. Controls & inputs === */
 .controls {
     display: flex;
     flex-direction: column;
@@ -158,7 +186,7 @@ input {
 
 input:focus {
     outline: none;
-    border-color: #007bff;
+    border-color: var(--color-primary);
 }
 
 .hint {
@@ -167,16 +195,16 @@ input:focus {
     font-style: italic;
 }
 
-/* --- Animations & Misc --- */
+/* === Animations & misc === */
 .loading-spinner {
-    color: #007bff;
+    color: var(--color-primary);
     font-style: italic;
     animation: pulse 1.5s infinite;
 }
 
 @keyframes pulse {
-    0% { opacity: 1; }
-    50% { opacity: 0.5; }
+    0%   { opacity: 1; }
+    50%  { opacity: 0.5; }
     100% { opacity: 1; }
 }
 
@@ -186,14 +214,14 @@ footer {
     color: #999;
 }
 
-/* --- Pause State --- */
+/* === 7. Pause state === */
 #game-container.paused {
     filter: grayscale(0.5) brightness(0.8);
-    pointer-events: none; 
+    pointer-events: none;
 }
 
 #pause-btn {
-    background-color: #ffc107;
+    background-color: var(--color-warning);
     color: #000;
     font-weight: bold;
     padding: 0.4rem 0.8rem;
@@ -202,22 +230,20 @@ footer {
     pointer-events: auto; /* Keep clickable while container is paused */
 }
 
-#pause-btn:hover {
-    background-color: #e0a800;
-}
+#pause-btn:hover { background-color: var(--color-warning-dark); }
 
-/* --- Number Round Interaction --- */
+/* === 8. Number round interaction === */
 .chip {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 1rem;
     margin: 0.5rem;
-    background: #007bff;
+    background: var(--color-primary);
     color: white;
     border-radius: 30%;
-    width: var(--cyl--number-button-width);
-    height: var(--cyl--number-button-width);
+    width: var(--chip-size);
+    height: var(--chip-size);
     line-height: 1;
     font-weight: bold;
     cursor: pointer;
@@ -226,7 +252,7 @@ footer {
 }
 
 .chip.selected {
-    background: #ffc107;
+    background: var(--color-warning);
     color: #000;
     transform: scale(1.1);
     border: 3px solid #000;
@@ -248,11 +274,11 @@ footer {
 
 .op-btn {
     padding: 0.5rem 1rem;
-    background: #6c757d;
+    background: var(--color-grey);
 }
 
 .op-btn.active {
-    background: #28a745;
+    background: var(--color-success);
     border: 2px solid #000;
 }
 
@@ -262,7 +288,7 @@ footer {
     max-height: 150px;
     overflow-y: auto;
     padding: 10px;
-    background: #f8f9fa;
+    background: var(--surface-panel);
     border-radius: 8px;
     border: 1px solid #ddd;
 }
@@ -273,18 +299,10 @@ footer {
     font-family: monospace;
 }
 
-#add-calc-btn {
-    background-color: #28a745;
-    font-weight: bold;
-}
+#add-calc-btn { background-color: var(--color-success); font-weight: bold; }
 
-#remove-calc-btn {
-    background-color: #c51316;
-    font-weight: bold;
-}
+#remove-calc-btn { background-color: #c51316; font-weight: bold; }
 
-/* Chip zone - calculated numbers */
-/* New grid layout for numbers */
 #numbers-grid-wrapper {
     display: flex;
     flex-direction: column;
@@ -295,14 +313,14 @@ footer {
 
 #numbers-grid-wrapper p {
     font-size: 0.7rem;
-    color: #999;
+    color: var(--text-faint);
     display: block;
     margin-bottom: 0.5rem;
     text-transform: uppercase;
     align-self: start;
 }
 
-#original-numbers-row, 
+#original-numbers-row,
 #calculated-numbers-row {
     display: flex;
     flex-wrap: wrap;
@@ -315,45 +333,85 @@ footer {
     width: 100%;
 }
 
+/* Mid-round "Mostrar Solución Óptima" toggle (see renderer.showHint) */
+.hint-toggle-btn {
+    margin-top: 10px;
+    background-color: var(--color-grey);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+#best-path-hint {
+    margin-top: 10px;
+    padding: 10px;
+    background: var(--surface-muted);
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+/* === 9. Letter round === */
 .letter-chip {
     font-size: 2.5rem;
-    color: #333;
+    color: var(--text-strong);
     font-weight: bold;
     user-select: none;
 }
 
 /* Consumed by the current input (see dimLetters) */
-.letter-chip.dimmed {
-    color: #ccc;
-}
+.letter-chip.dimmed { color: #ccc; }
 
-/* Feedback messages */
+/* === 10. Feedback, suggestions & shared panels === */
 .feedback-message {
     font-size: 1.2rem;
-    color: #28a745;
+    color: var(--color-success);
 }
 
 .word-suggestions {
-    margin-top: 0; 
-    text-align: left; 
+    margin-top: 0;
+    text-align: left;
     display: inline-block;
 }
 
-.word-suggestions h4 {
-    margin-top: 0;
+/* Suggestions heading/list (absorbs the old ".word-suggestions h4" rule) */
+.suggestions-title { margin: 0 0 5px; color: var(--text-soft); }
+
+.suggestions-list {
+    margin: 0;
+    font-style: italic;
+    color: var(--text-muted);
 }
 
+/* Generic centered panel (vowel selection) = feedback wrap */
+.centered-panel,
+.feedback-wrap {
+    text-align: center;
+    padding: 20px;
+}
+
+/* === 11. Utilities & former inline-style replacements === */
 /* Hides anything that has this class */
-.hidden {
-    display: none !important;
+.hidden { display: none !important; }
+
+/* The number-round target line (renderer.createTargetNumber) */
+.target-number {
+    font-size: 1.5rem;
+    color: var(--color-primary);
+    margin-bottom: 1rem;
 }
 
-/* --- Header setting boxes & controls (timer, solution steps,
-   practice mode, free mode) — styling previously inlined in index.html --- */
-#timer-control,
-#solution-control,
+/* Read-only field showing the running computed total (renderer.setInput) */
+.input-computed {
+    background-color: var(--surface-muted);
+    cursor: not-allowed;
+}
+
+/* === 12. Header settings & toggles ===
+   (Boxes shared by practice mode, free mode, timer & solution controls;
+   styling previously inlined in index.html.) */
 #practice-mode-settings,
-#free-mode-settings {
+#free-mode-settings,
+#timer-control,
+#solution-control {
     background: #f0f0f0;
     padding: 0.4rem 10px;
     border-radius: 8px;
@@ -362,74 +420,47 @@ footer {
     margin-bottom: 0.5rem;
 }
 
-.header-controls {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-header h1 {
-    margin: 0;
-}
-
-.settings-toggle-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 5px;
-    cursor: pointer;
-    font-weight: bold;
-    font-size: 0.9rem;
-}
-
-/* Keep the checkbox compact, like .toggle-row */
-.settings-toggle-row input[type="checkbox"] {
-    width: auto;
-    padding: 0;
-    accent-color: #28a745;
-    transform: scale(1.3);
-    cursor: pointer;
-}
-
-.settings-label {
-    font-weight: bold;
-}
+.settings-label { font-weight: bold; }
 
 .settings-desc {
     font-size: 0.8rem;
-    color: #666;
+    color: var(--text-muted);
     margin-top: 4px;
 }
 
-.round-type-select {
-    padding: 2px;
-}
+.round-type-select { padding: 2px; }
 
-.toggle-row {
+/* Toggle rows (Timorizador / Mostrar solución) and the practice-mode row */
+.toggle-row,
+.settings-toggle-row {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
     cursor: pointer;
     font-weight: bold;
     font-size: 0.9rem;
 }
 
-/* The global input rule stretches text inputs; checkboxes must stay compact */
-.toggle-row input[type="checkbox"] {
+.toggle-row { gap: 0.5rem; }
+
+.settings-toggle-row { gap: 10px; margin-bottom: 5px; }
+
+/* Checkboxes stay compact inside any settings row (global input rule is wide) */
+.toggle-row input[type="checkbox"],
+.settings-toggle-row input[type="checkbox"] {
     width: auto;
     padding: 0;
-    accent-color: #28a745;
+    accent-color: var(--color-success);
     transform: scale(1.3);
     cursor: pointer;
 }
 
+/* === 13. Round time bar === */
 #time-bar-wrapper {
     display: flex;
     height: 12px;
     width: min(420px, 100%);
     margin-top: 1rem;
-    background: #e9ecef;
+    background: var(--surface-muted);
     border-radius: 6px;
     overflow: hidden;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
@@ -437,10 +468,14 @@ header h1 {
 
 #time-bar-fill {
     height: 100%;
-    width: 100%;
-    background-color: #28a745;
+    width: 100%; /* JS sets the real percentage inline (dynamic value) */
+    background-color: var(--color-success);
     transition: width 1s linear, background-color 0.3s ease;
 }
+
+/* Amber/red thresholds for the fill (see game.updateTimerDisplay) */
+#time-bar-fill.bar-amber { background-color: #f0ad4e; }
+#time-bar-fill.bar-red   { background-color: var(--color-danger); }
 
 /* Pulse the bar during the final warning stretch */
 #time-bar-wrapper.timebar-low #time-bar-fill {
@@ -449,15 +484,13 @@ header h1 {
 
 @keyframes timer-pulse {
     0%, 100% { opacity: 1; }
-    50% { opacity: 0.45; }
+    50%      { opacity: 0.45; }
 }
 
 /* Keep the bar static while paused */
-#game-container.paused #time-bar-fill {
-    transition: none;
-}
+#game-container.paused #time-bar-fill { transition: none; }
 
-/* --- End-of-round solution steps overlay --- */
+/* === 14. End-of-round solution overlay === */
 #solution-overlay {
     position: fixed;
     inset: 0;
@@ -469,9 +502,7 @@ header h1 {
     padding: 1rem;
 }
 
-#solution-overlay.hidden {
-    display: none;
-}
+/* Visibility handled by the global .hidden utility */
 
 #solution-card {
     background: #fff;
@@ -492,13 +523,16 @@ header h1 {
 
 #solution-card h2 {
     margin: 0 0 0.25rem;
-    color: #28a745;
+    color: var(--color-success);
     font-size: 1.4rem;
 }
 
+/* Amber title variant when revealing the answer after a miss/timeout */
+#solution-card h2.solution-title-miss { color: #e0a800; }
+
 #solution-subtitle {
     margin: 0 0 0.75rem;
-    color: #555;
+    color: var(--text-soft);
     font-size: 0.95rem;
 }
 
@@ -512,7 +546,7 @@ header h1 {
 }
 
 #solution-steps li {
-    font-family: monospace, monospace;
+    font-family: monospace;
     font-size: 1.05rem;
     padding: 0.25rem 0;
 }
@@ -520,7 +554,7 @@ header h1 {
 #solution-steps li::before {
     counter-increment: solution-step;
     content: counter(solution-step) ".";
-    color: #007bff;
+    color: var(--color-primary);
     font-weight: bold;
     margin-right: 0.4rem;
 }
@@ -528,7 +562,7 @@ header h1 {
 #solution-countdown-bar {
     height: 8px;
     width: 100%;
-    background: #e9ecef;
+    background: var(--surface-muted);
     border-radius: 4px;
     overflow: hidden;
     margin-bottom: 0.9rem;
@@ -536,13 +570,13 @@ header h1 {
 
 #solution-countdown-fill {
     height: 100%;
-    width: 100%;
-    background-color: #007bff;
+    width: 100%; /* JS sets the real percentage inline (dynamic value) */
+    background-color: var(--color-primary);
     transition: width 1s linear;
 }
 
 #solution-skip-btn {
-    background: #007bff;
+    background: var(--color-primary);
     color: #fff;
     font-weight: bold;
     padding: 0.5rem 1.2rem;
@@ -551,11 +585,9 @@ header h1 {
     cursor: pointer;
 }
 
-#solution-skip-btn:hover {
-    background: #0056b3;
-}
+#solution-skip-btn:hover { background: var(--color-primary-dark); }
 
-/* --- Modo Libre (free mode) setup screens --- */
+/* === 15. Modo Libre (free mode) setup screens === */
 .free-setup {
     text-align: center;
     padding: 20px;
@@ -563,12 +595,10 @@ header h1 {
     margin: 0 auto;
 }
 
-.free-setup h3 {
-    margin-bottom: 4px;
-}
+.free-setup h3 { margin-bottom: 4px; }
 
 .free-setup-sub {
-    color: #666;
+    color: var(--text-muted);
     font-size: 0.9rem;
     margin: 6px 0 12px;
 }
@@ -585,10 +615,10 @@ header h1 {
 
 .free-choice-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     justify-content: center;
     margin-top: 16px;
-    flex-wrap: wrap;
 }
 
 .free-choice-btn {
@@ -597,6 +627,7 @@ header h1 {
     cursor: pointer;
 }
 
+/* Number palette (renderer.showNumberSelectionScreen) */
 .free-pool {
     display: flex;
     flex-wrap: wrap;
@@ -606,11 +637,12 @@ header h1 {
 }
 
 .free-chip {
+    /* Fixed 46px as before; switch to var(--chip-size) if you want palette/chips unified */
     width: 46px;
     height: 46px;
     line-height: 46px;
     border-radius: 50%;
-    background: #007bff;
+    background: var(--color-primary);
     color: #fff;
     font-weight: bold;
     cursor: pointer;
@@ -618,10 +650,9 @@ header h1 {
     transition: transform 0.1s ease;
 }
 
-.free-chip:hover {
-    transform: scale(1.12);
-}
+.free-chip:hover { transform: scale(1.12); }
 
+/* Chosen-number tokens (removable with a click) */
 .free-selection {
     display: flex;
     flex-wrap: wrap;
@@ -634,7 +665,7 @@ header h1 {
 .free-token {
     padding: 4px 10px;
     border-radius: 16px;
-    background: #ffc107;
+    background: var(--color-warning);
     color: #000;
     font-weight: bold;
     cursor: pointer;
@@ -642,7 +673,7 @@ header h1 {
 }
 
 .free-counter {
-    color: #555;
+    color: var(--text-soft);
     font-size: 0.9rem;
     margin: 8px 0;
 }
@@ -655,23 +686,27 @@ header h1 {
     margin-top: 10px;
 }
 
-.free-target-row input {
-    width: 180px;
+/* Global `input` rules stretch fields; keep these compact */
+.free-target-row input,
+#free-consonants-input {
     padding: 8px;
-    font-size: 1rem;
     border-radius: 6px;
     border: 1px solid #ccc;
 }
 
+.free-target-row input {
+    width: 180px;
+    font-size: 1rem;
+}
+
 #free-consonants-input {
     width: min(320px, 90%);
-    padding: 10px;
+    padding: 10px; /* keeps its original size (shared rule gives 8px) */
     font-size: 1.1rem;
     text-align: center;
     text-transform: uppercase;
     letter-spacing: 2px;
     border-radius: 8px;
-    border: 1px solid #ccc;
     margin-bottom: 12px;
 }
 
@@ -682,98 +717,6 @@ header h1 {
     justify-content: center;
 }
 
-/* Small ghost-style navigation buttons (Modo Libre) */
-.free-link-btn {
-    margin-top: 14px;
-    padding: 6px 14px;
-    font-size: 0.85rem;
-    background: transparent;
-    color: #007bff;
-    border: 1px solid #007bff;
-    border-radius: 8px;
-    cursor: pointer;
-}
-
-.free-link-btn:hover {
-    background: rgba(0, 123, 255, 0.08);
-}
-
-/* Back button shown during a free-mode round */
-#free-back-btn {
-    display: block;
-    margin: 14px auto 0;
-}
-
-/* Marks the vowel count last used / prefilled on the letters screen */
-.vowel-btn.free-vowel-preferred {
-    border: 2px solid #28a745;
-    background: #eaf7ee;
-}
-
-/* --- Classes replacing former inline styles (renderer.js) --- */
-
-/* Generic centered content panel (vowel selection, feedback area) */
-.centered-panel {
-    text-align: center;
-    padding: 20px;
-}
-
-/* Read-only field showing the running computed total in number rounds */
-.input-computed {
-    background-color: #e9ecef;
-    cursor: not-allowed;
-}
-.target-number {
-    font-size: 1.5rem;
-    color: #007bff;
-    margin-bottom: 1rem;
-}
-
-.feedback-wrap {
-    text-align: center;
-    padding: 20px;
-}
-
-.suggestions-title {
-    margin-bottom: 5px;
-    color: #555;
-}
-
-.suggestions-list {
-    margin: 0;
-    font-style: italic;
-    color: #666;
-}
-
-.hint-toggle-btn {
-    margin-top: 10px;
-    background-color: #6c757d;
-    font-size: 0.8rem;
-    cursor: pointer;
-}
-
-#best-path-hint {
-    margin-top: 10px;
-    padding: 10px;
-    background: #e9ecef;
-    border-radius: 8px;
-    font-size: 0.9rem;
-}
-
-.letters-pool-wrapper {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-}
-
-.vowel-choice-row {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    margin-top: 20px;
-}
-
 /* Shared by the normal vowel screen and the free-mode letters screen */
 .vowel-btn {
     padding: 10px 20px;
@@ -781,16 +724,35 @@ header h1 {
     cursor: pointer;
 }
 
-/* Amber title variant on the solution overlay (missed round reveal) */
-#solution-card h2.solution-title-miss {
-    color: #e0a800;
+/* Marks the vowel count last used / prefilled on the letters screen */
+.vowel-btn.free-vowel-preferred {
+    border: 2px solid var(--color-success);
+    background: #eaf7ee;
 }
 
-/* Time-bar colour thresholds (green is the default fill above) */
-#time-bar-fill.bar-amber {
-    background-color: #f0ad4e;
+/* Small ghost-style navigation buttons (Modo Libre) */
+.free-link-btn {
+    margin-top: 14px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    background: transparent;
+    color: var(--color-primary);
+    border: 1px solid var(--color-primary);
+    border-radius: 8px;
+    cursor: pointer;
 }
 
-#time-bar-fill.bar-red {
-    background-color: #dc3545;
+.free-link-btn:hover { background: rgba(0, 123, 255, 0.08); }
+
+/* Back button shown during a free-mode round */
+#free-back-btn {
+    display: block;
+    margin: 14px auto 0;
 }
+
+
+
+
+
+
+
