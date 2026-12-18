@@ -27,6 +27,19 @@ window.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // Palette theme: stored on <html data-theme>; '' = default hybrid palette.
+    const paletteSelect = document.getElementById('palette_select');
+    if (paletteSelect) {
+        const savedTheme = localStorage.getItem('cyg_palette') || '';
+        document.documentElement.dataset.theme = savedTheme; // '' removes it
+        paletteSelect.value = savedTheme;
+        paletteSelect.addEventListener('change', () => {
+            const theme = paletteSelect.value;
+            localStorage.setItem('cyg_palette', theme);
+            document.documentElement.dataset.theme = theme;
+        });
+    }
+
     // Modo Libre and Practice Mode are mutually exclusive.
     const freeToggle = document.getElementById('free_mode_toggle');
     const practiceToggle = document.getElementById('practice_mode_toggle');

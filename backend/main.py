@@ -189,6 +189,11 @@ def submit_letters(data: dict):
     letters = data.get("letters", [])
     
     is_valid = let_engine.validate_word(word, letters)
+
+    # Distinguish failure reasons so the client can show a precise message:
+    # 'cannot-form' (dictionary route OK but tiles can't build it) vs a real
+    # dictionary miss. Cheap: only recomputed when the word is invalid.
+    word_status = "ok" if is_valid else let_engine.word_status(word, letters)
     
     # Always get suggestions regardless of whether the word is valid. When the
     # answer itself is legal, make sure it appears in the reveal (the engine
@@ -207,7 +212,8 @@ def submit_letters(data: dict):
     scores = game_state["score_manager"].get_current_scores()
     return {
         **scores,
-        "suggestions": suggestions
+        "suggestions": suggestions,
+        "word_status": word_status
     }
 
 @app.get("/reset-score")

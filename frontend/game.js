@@ -783,6 +783,10 @@ export async function submitAnswer() {
             // "¡Buen intento! Has ganado 0 puntos" for wrong words.
             if (pointsWon > 0) {
                 headline = "¡Bien! Palabra correcta.";
+            } else if (scoreData.word_status === "cannot-form") {
+                // Valid dictionary word, but this round's tiles can't build it
+                // (e.g. 'cruda' is fine, yet the rack lacks a D or a U).
+                headline = "¡Casi! No se puede formar esa palabra con estas letras.";
             } else {
                 headline = "¡Bien tirada! Pero la palabra no está en el diccionario.";
             }

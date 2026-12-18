@@ -31,6 +31,18 @@
                     </div>
                 </div>
 
+                <!-- Palette theme switcher: flips data-theme on <html> (see style.css) -->
+                <div id="palette-control">
+                    <div class="settings-desc">
+                        <label for="palette_select">Paleta de colores:</label>
+                        <select id="palette_select" class="round-type-select">
+                            <option value="">Cálido &amp; Atardecer (predeterminada)</option>
+                            <option value="atardecer">Atardecer</option>
+                            <option value="bosque">Bosque</option>
+                        </select>
+                    </div>
+                </div>
+
                 <!-- Free Mode (Modo Libre): custom picks, no timer -->
                 <div id="free-mode-settings">
                     <label for="free_mode_toggle" class="toggle-row">
@@ -100,17 +112,26 @@
                     <div id="calculated-numbers-row"></div>
                 </div>
 
-                <!-- New containers for the interactive Number Round -->
+                <!-- Number round: two columns under "Números calculados" —
+                     operations list on the left, control stack on the right -->
                 <div id="number-interaction-ui" class="hidden">
-                    <div id="operator-selector" class="operator-group">
-                        <button class="op-btn" data-op="+">+</button>
-                        <button class="op-btn" data-op="-">-</button>
-                        <button class="op-btn" data-op="*">×</button>
-                        <button class="op-btn" data-op="/">÷</button>
-                    </div>
-                    <button id="add-calc-btn">Añadir</button>
-                    <button id="remove-calc-btn">Borrar último</button>
+                    <!-- Left column: running list of calculated operations -->
                     <div id="calc-history"></div>
+                    <!-- Right column: ± / ×÷ groups, then añadir–borrar -->
+                    <div id="calc-controls">
+                        <div id="operator-selector" class="operator-group">
+                            <button class="op-btn" data-op="+">+</button>
+                            <button class="op-btn" data-op="-">-</button>
+                        </div>
+                        <div class="operator-group">
+                            <button class="op-btn" data-op="*">×</button>
+                            <button class="op-btn" data-op="/">÷</button>
+                        </div>
+                        <div id="calc-actions">
+                            <button id="add-calc-btn">Añadir</button>
+                            <button id="remove-calc-btn">Borrar último</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="controls hidden" id="controls-container">

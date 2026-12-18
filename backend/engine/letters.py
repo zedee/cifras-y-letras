@@ -196,6 +196,22 @@ class LetterEngine:
             rows = self._fetch_prefix(cursor, variant)
             if self._has_entry(rows, term):
                 return True
+
+        # Spanish gender alternation: many feminine -a forms are not stored as
+        # their own rows (the dictionary keeps e.g. 'crudo' with a cryptic
+        # variant column; plain 'cruda' has no entry at all). Probe the two
+        # canonical masculine counterparts of an -a word — the bare stem
+        # ('escritora' -> 'escritor') and a final o-swap ('cruda' -> 'crudo').
+        # Over-generation is safe: every candidate still has to be a real
+        # lemma, so bogus swaps are filtered by the dictionary itself.
+        if folded.endswith('a') and len(folded) > 3:
+            for cand in (folded[:-1], folded[:-1] + 'o'):
+                rows = self._fetch_prefix(cursor, cand)
+                # Compare the found lemma against the CANDIDATE ('crudo'), not
+                # against the typed feminine ('cruda') — they differ by design.
+                if self._has_entry(rows, cand):
+                    return True
+
         return False
 
     @staticmethod
@@ -212,6 +228,28 @@ class LetterEngine:
         return [base[:pos] + accents[ch] + base[pos + 1:]
                 for pos, ch in enumerate(base)
                 if ch in accents]
+
+    def word_status(self, word: str, available_letters: List[str]) -> str:
+        """Diagnostic companion to validate_word(): WHY a submission failed.
+
+        Returns 'ok' (valid), 'cannot-form' (a dictionary route accepted the
+        word but the tiles cannot build it) or 'not-in-dictionary' (no
+        dictionary route matched). Only words accepted by the direct probe
+        (including the gender alternation that validates e.g. 'cruda') can
+        report 'cannot-form'; plurals/verb forms rejected purely on tiles
+        still surface as 'not-in-dictionary' — a conservative fallback.
+        """
+        w = word.lower().strip()
+        if len(w) < 5:
+            return "not-in-dictionary"
+        if self.validate_word(w, available_letters):
+            return "ok"
+        conn = self._get_db_connection()
+        try:
+            in_dict = self._entry_in_db(conn.cursor(), w)
+        finally:
+            conn.close()
+        return "cannot-form" if in_dict else "not-in-dictionary"
 
     def validate_word(self, word: str, available_letters: List[str]) -> bool:
         """

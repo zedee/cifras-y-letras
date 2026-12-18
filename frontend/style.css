@@ -14,47 +14,53 @@
 
 /* === 1. Design tokens === */
 :root {
-    /* Status / brand colors */
-    --color-primary: #007bff;
-    --color-primary-dark: #0056b3;
-    --color-success: #28a745;
-    --color-success-dark: #1e7e34;
-    --color-warning: #ffc107;
-    --color-warning-dark: #e0a800;
-    --color-danger: #dc3545;
-    --color-grey: #6c757d;
+    /* Status / brand colors — default palette "Cálido & Atardecer":
+       warm terracotta/olive accents on cool dusk-blue surfaces. */
+    --color-primary: #bd5a43;
+    --color-primary-dark: #96412f;
+    --color-success: #6f8a55;
+    --color-success-dark: #57703f;
+    --color-warning: #d9a13e;
+    --color-warning-dark: #b3812c;
+    --color-danger: #a3373c;
+    --color-grey: #7e8aa0;
 
     /* Text shades (from darkest to faintest) */
-    --text-strong: #333;   /* letter chips, main body copy */
-    --text-soft: #555;     /* subtitles, counters, suggestion titles */
-    --text-muted: #666;    /* labels, descriptions, hint text */
-    --text-faint: #999;    /* grid captions, footer */
+    --text-strong: #333b4d;   /* letter chips, main body copy */
+    --text-soft: #566078;     /* subtitles, counters, suggestion titles */
+    --text-muted: #6b7690;    /* labels, descriptions, hint text */
+    --text-faint: #98a2b8;    /* grid captions, footer */
 
-    /* Surfaces */
-    --surface-page: #f0f2f5;     /* page background behind the game card */
-    --surface-panel: #f8f9fa;
-    --surface-muted: #e9ecef;
-    --surface-box: #f0f0f0;      /* header settings boxes */
-    --surface-disabled: #ccc;    /* disabled controls backgrounds + dimmed letters */
+    /* Surfaces — cool dusk stage (neutral grays follow the surface) */
+    --surface-page: #e9edf3;     /* page background behind the game card */
+    --surface-panel: #f9fafc;
+    --surface-muted: #dde3ec;
+    --surface-box: #e3e8ef;      /* header settings boxes */
+    --surface-disabled: #c3cdd9;    /* disabled controls backgrounds + dimmed letters */
 
     /* Neutrals */
     --color-black: #000;
     --color-white: #fff;
-    --text-ghost: #888;          /* used-chip numerals */
-    --color-border-faint: #eee;  /* header underline, history dividers */
-    --color-border: #ddd;        /* main border tone (inputs, history, number rows) */
-    --color-border-soft: #ccc;   /* softer borders (settings boxes, free inputs) */
+    --text-ghost: #8a94ab;          /* used-chip numerals */
+    --color-border-faint: #e1e6ee;  /* header underline, history dividers */
+    --color-border: #c6ceda;        /* main border tone (inputs, history, number rows) */
+    --color-border-soft: #ccd3dd;   /* softer borders (settings boxes, free inputs) */
+
+    /* Chip color (number chips & letter tiles): a navy independent of the
+       accent palette, so buttons/links keep their terracotta identity. */
+    --color-chip: #3d5180;
+    --color-chip-dark: #2b3a63;
 
     /* Status extras */
-    --color-warning-border: #d4a017; /* Pausa-button outline */
-    --color-amber: #f0ad4e;          /* time-bar middle warning band */
-    --color-danger-dark: #c51316;    /* remove-calculation button */
-    --color-success-light: #eaf7ee;  /* preferred-vowel highlight */
+    --color-warning-border: #b3812c; /* Pausa-button outline */
+    --color-amber: #dfa648;          /* time-bar middle warning band */
+    --color-danger-dark: #8e2b30;    /* remove-calculation button */
+    --color-success-light: #f0f3e4;  /* preferred-vowel highlight */
 
-    /* Validation error box (free-mode setups) */
-    --color-alert-text: #721c24;
-    --color-alert-bg: #f8d7da;
-    --color-alert-border: #f5c6cb;
+    /* Validation error box (free-mode setups) — carmín tints */
+    --color-alert-text: #7c2a25;
+    --color-alert-bg: #f6e3e1;
+    --color-alert-border: #e9c7c3;
 
     /* Modal scrim */
     --overlay-backdrop: rgba(0, 0, 0, 0.55);
@@ -72,6 +78,74 @@
 
     /* Sizing */
     --chip-size: 50px; /* number chips (calculator & palette) */
+}
+
+/* ═════ Theme variants ═════
+   Each block re-declares ONLY the palette tokens it changes, so themes are
+   self-contained and easy to tweak: copy a block, edit its hex values, add an
+   <option> in index.html's #palette_select and wire nothing else — app.js just
+   flips data-theme on <html>. The default (no attribute) is the hybrid above. */
+
+[data-theme="atardecer"] {
+    /* Pure "Atardecer": cool blues + jade/gold, cool chip surfaces */
+    --color-primary: #41588b;
+    --color-primary-dark: #2c3d66;
+    --color-success: #2e8a7a;
+    --color-success-dark: #1f6a5c;
+    --color-warning: #e0a43c;
+    --color-warning-dark: #b98a2a;
+    --color-danger: #c4453f;
+    --color-grey: #7e8aa0;
+    --text-strong: #2b3242;
+    --text-soft: #516078;
+    --text-muted: #67748e;
+    --text-faint: #95a1bb;
+    --surface-page: #e9edf3;
+    --surface-panel: #f9fafc;
+    --surface-muted: #dde3ec;
+    --surface-box: #e3e8ef;
+    --surface-disabled: #c3cdd9;
+    --text-ghost: #8a94ab;
+    --color-border-faint: #e1e6ee;
+    --color-border: #c6ceda;
+    --color-border-soft: #ccd3dd;
+    --color-warning-border: #b98a2a;
+    --color-amber: #dfa648;
+    --color-danger-dark: #9e322c;
+    --color-success-light: #e3f2ee;
+    --color-chip: #41588b;        /* same family as this theme's primary */
+    --color-chip-dark: #2c3d66;
+}
+
+[data-theme="bosque"] {
+    /* Pure "Bosque": sage greens on mossy cream, roof-tile danger */
+    --color-primary: #5c7d5a;
+    --color-primary-dark: #426042;
+    --color-success: #4e7d51;
+    --color-success-dark: #3a6340;
+    --color-warning: #cf9f45;
+    --color-warning-dark: #a87c2e;
+    --color-danger: #b25142;
+    --color-grey: #85938a;
+    --text-strong: #33402f;
+    --text-soft: #546353;
+    --text-muted: #6a7a68;
+    --text-faint: #9aa897;
+    --surface-page: #edf1ea;
+    --surface-panel: #fbfcf9;
+    --surface-muted: #dfe7db;
+    --surface-box: #e4ece0;
+    --surface-disabled: #c6d2c2;
+    --text-ghost: #8d9b8c;
+    --color-border-faint: #dde5d9;
+    --color-border: #cdd6c8;
+    --color-border-soft: #d4ddd0;
+    --color-warning-border: #a87c2e;
+    --color-amber: #d9b058;
+    --color-danger-dark: #934034;
+    --color-success-light: #e6f1e5;
+    --color-chip: #4e6b4f;        /* pine green so the bosque theme stays coherent */
+    --color-chip-dark: #38523a;
 }
 
 @media screen and (max-width: 640px) {
@@ -297,7 +371,7 @@ footer {
     justify-content: center;
     padding: 1rem;
     margin: 0.5rem;
-    background: var(--color-primary);
+    background: var(--color-chip);
     color: var(--color-white);
     border-radius: 30%;
     width: var(--chip-size);
@@ -313,7 +387,7 @@ footer {
     background: var(--color-warning);
     color: var(--color-black);
     transform: scale(1.1);
-    border: 3px solid var(--color-black);
+    border: 3px solid var(--color-chip-dark);   /* ring matches the chip family */
 }
 
 .chip.used {
@@ -323,11 +397,35 @@ footer {
     transform: scale(0.9);
 }
 
-.operator-group {
-    margin: 1rem 0;
+/* Two-column number-round controls: operations list (left) and the control
+   stack (right): ± row on top, ×÷ below it, then añadir / borrar último. */
+#number-interaction-ui {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.9rem;
+    width: 100%;
+    align-items: start;
+}
+
+#calc-controls {
     display: flex;
-    gap: 0.5rem;
-    justify-content: center;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-width: 170px;
+}
+
+.operator-group {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* two equal cells per row */
+    gap: 0.55rem;
+}
+
+#calc-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-top: 0.35rem;
 }
 
 .op-btn {
@@ -341,9 +439,9 @@ footer {
 }
 
 #calc-history {
-    margin-top: 1.5rem;
+    margin: 0;               /* now a grid cell, no top margin */
     text-align: left;
-    max-height: 150px;
+    max-height: 236px;       /* roughly matches the right-hand control stack */
     overflow-y: auto;
     padding: 10px;
     background: var(--surface-panel);
@@ -357,15 +455,21 @@ footer {
     font-family: monospace;
 }
 
-#number-interaction-ui > #operator-selector > button {
-    font-size: 2rem;
-    padding: 0.6rem 1.5rem;
+#calc-controls .op-btn {
+    font-size: 1.9rem;
+    padding: 0.65rem 0; /* full-width cells inside each group */
     line-height: 1;
 }
 
 #add-calc-btn { background-color: var(--color-success); font-weight: bold; }
 
 #remove-calc-btn { background-color: var(--color-danger-dark); font-weight: bold; }
+
+@media screen and (max-width: 640px) {
+    /* Narrow screens: single stacked column */
+    #number-interaction-ui { grid-template-columns: 1fr; }
+    #calc-controls { min-width: 0; }
+}
 
 #numbers-grid-wrapper {
     display: flex;
@@ -409,16 +513,16 @@ footer {
 
 .letter-chip {
     font-size: 1.4rem;
-    color: var(--text-strong);
+    color: var(--color-white);
     font-weight: bold;
     user-select: none;
     cursor: pointer;              /* tiles are tappable: they type into the field */
     touch-action: manipulation;   /* kill double-tap-zoom delay on mobile */
     transition: transform 0.1s ease, background-color 0.15s ease;
     padding: 0.05rem;
-    background: white;
+    background: var(--color-chip);
     border-radius: 4px;
-    border: 1px solid black;
+    border: 1px solid var(--color-chip-dark);
     width: 1.4rem;
 
     @media screen and (min-width: 480px) {
@@ -434,10 +538,18 @@ footer {
 }
 
 /* Consumed by the current input (see dimLetters) */
-.letter-chip.dimmed { color: var(--surface-disabled); }
+.letter-chip.dimmed {
+    color: var(--text-faint);
+    background: var(--surface-muted);
+    border-color: var(--color-border);
+    background-image: none; /* flatten the gloss on used tiles */
+}
 
-/* Press feedback for tapped tiles */
-.letter-chip:not(.dimmed):active { transform: scale(0.88); background-color: var(--surface-disabled); }
+/* Press feedback for tapped tiles — brightened chip, not a grey flash */
+.letter-chip:not(.dimmed):active {
+    transform: scale(0.88);
+    background-color: color-mix(in srgb, var(--color-chip) 75%, white);
+}
 
 /* Brief nudge when a typed/tapped letter exceeds the tile stock */
 @keyframes input-reject-shake {
@@ -984,3 +1096,25 @@ footer {
 
 
 
+
+/* === 15. Soft gradients & tactile press ===
+   One reusable sheen: every button/chip keeps its own token colour as the base
+   and gains a light cap + faint bottom shading, so palettes stay modular. */
+body {
+    background-image: linear-gradient(180deg,
+        var(--surface-page),
+        color-mix(in srgb, var(--surface-page) 92%, var(--color-black)));
+}
+
+button, .chip, .letter-chip {
+    background-image: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.30),
+        rgba(255, 255, 255, 0.05) 48%,
+        rgba(0, 0, 0, 0.06));
+}
+
+/* Gentle physical feedback on press (chips keep their own transforms) */
+button:not(:disabled):active { transform: translateY(1px); }
+
+/* Used/consumed states stay flat (no gradient cap) */
+.chip.used, .letter-chip.dimmed { background-image: none; }
