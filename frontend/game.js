@@ -76,13 +76,20 @@ export function showSolutionOverlay(wasExact = false) {
 
         const steps = Array.isArray(state.currentData?.steps) ? state.currentData.steps : [];
         const target = state.currentData?.target;
+        const solvable = Boolean(state.currentData?.solvable_exact);
         const titleEl = document.getElementById('solution-title');
         const listEl = document.getElementById('solution-steps');
         const subtitleEl = document.getElementById('solution-subtitle');
 
         const stepHtml = steps.map(s => `<li>${s.expr} = <strong>${s.result}</strong></li>`).join('');
 
-        if (steps.length === 0) {
+        if (!solvable) {
+            // No exact route existed for this round: say so plainly, and still
+            // show the closest trail the engine could find (if any).
+            titleEl.innerText = steps.length ? 'La mejor aproximación posible:' : 'Sin solución exacta';
+            subtitleEl.innerText = 'No se podía conseguir el número exacto con estas cifras.';
+            listEl.innerHTML = stepHtml;
+        } else if (steps.length === 0) {
             // The target was already one of the original numbers.
             titleEl.innerText = '¡Objetivo sin operaciones!';
             subtitleEl.innerText = `Uno de tus números ya era ${target}.`;
@@ -216,9 +223,10 @@ function handleTimeUp() {
     renderer.showFeedback('¡Tiempo agotado!', state.score, []);
 
     // Even without an answer, reveal the optimal trail when one existed.
+    // Shown for EVERY numbers round (steps toggle on): exact hits get the
+    // trail, unsolvable ones get an explanatory message + closest route.
     const canShowSteps = state.currentRoundType === "numbers" &&
-        solutionStepsEnabled() &&
-        state.currentData?.solvable_exact;
+        solutionStepsEnabled();
 
     if (canShowSteps) {
         setTimeout(() => showSolutionOverlay(false).then(advanceToNextRound), 800);
@@ -281,17 +289,27 @@ export async function resetScore() {
     }
 }
 
+// Selection model: an ordered list of up to two chips (first-picked is operand A).
+// - Clicking an unhighlighted chip appends it.
+// - Clicking a highlighted chip TOGGLES IT OFF (the other keeps its slot,
+//   preserving relative order, e.g. removing A promotes B to A).
+// - With both slots full, clicking a third chip starts over with just it
+//   (same as the previous behaviour).
 export function handleChipClick(index) {
     if (state.roundOver || currentNumbers[index].isUsed) return;
 
-    if (selectedA === null) {
-        selectedA = index;
-    } else if (selectedA !== index && selectedB === null) {
-        selectedB = index;
+    let sel = [selectedA, selectedB].filter(v => v !== null);
+
+    if (sel.includes(index)) {
+        sel = sel.filter(v => v !== index);      // toggle off
+    } else if (sel.length < 2) {
+        sel.push(index);                          // append
     } else {
-        selectedA = index; 
-        selectedB = null;
+        sel = [index];                            // both full: restart with this one
     }
+
+    selectedA = sel[0] ?? null;
+    selectedB = sel[1] ?? null;
     renderer.renderChips(currentNumbers, selectedA, selectedB);
 }
 
@@ -694,9 +712,10 @@ export async function submitAnswer() {
         renderer.showFeedback(feedbackMsg, state.score, scoreData.suggestions || []);
 
         // Show the optimal trail whenever one exists, hit it or not.
+        // Shown for EVERY numbers round (steps toggle on): exact hits get the
+        // trail, unsolvable ones get an explanatory message + closest route.
         const canShowSteps = state.currentRoundType === "numbers" &&
-            solutionStepsEnabled() &&
-            state.currentData?.solvable_exact;
+            solutionStepsEnabled();
 
         if (canShowSteps) {
             // Give the feedback a beat, then walk through how the target was reached.

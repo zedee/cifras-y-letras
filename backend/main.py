@@ -9,7 +9,7 @@ import random
 # Import our engines
 from backend.engine.numbers import NumberEngine
 from backend.engine.letters import LetterEngine
-from backend.engine.scoring import ScoreManager
+from backend.engine.scoring import ScoreManager, APPROX_TOLERANCE
 
 app = FastAPI(title="Cifras y Letras API")
 
@@ -145,13 +145,25 @@ def free_start_letters(data: dict):
 def submit_numbers(data: dict):
     user_value = data.get("user_value")
     target = data.get("target")
-    best_val = data.get("best_val")
-    
+    best_val = data.get("best_val")  # echoed by the client from the round payload
+
+    if not (_is_int(user_value) and _is_int(target)):
+        raise HTTPException(status_code=422, detail="Respuesta no válida.")
+
     is_exact = (user_value == target)
-    # Best approximation is when they don't hit the target but hit the engine's best possible value
-    is_best_approx = (user_value == best_val and user_value != target)
-    
-    game_state["score_manager"].add_number_round_score(is_exact, is_best_approx)
+
+    # Approximation bonus: ONLY when no exact route existed for this round
+    # (best_val != target) and the answer landed within ±APPROX_TOLERANCE of
+    # the real target. Reaching best_val alone is no longer enough if that
+    # best was further than the tolerance away — it just isn't 'close'.
+    no_exact_path = (not _is_int(best_val)) or best_val != target
+    is_good_approx = (
+        not is_exact
+        and no_exact_path
+        and abs(user_value - target) <= APPROX_TOLERANCE
+    )
+
+    game_state["score_manager"].add_number_round_score(is_exact, is_good_approx)
     return game_state["score_manager"].get_current_scores()
 
 @app.post("/submit-letters")

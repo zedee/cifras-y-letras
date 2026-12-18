@@ -1,19 +1,25 @@
 from typing import Dict, Any
 
+# When a number round has NO exact route to the target, any answer within
+# this many units of the target earns the approximation bonus (7 points).
+APPROX_TOLERANCE = 100
+
 class ScoreManager:
     def __init__(self):
         self.score = 0
         self.power_points = 0  # Specifically for the endgame
 
-    def add_number_round_score(self, is_exact: bool, is_best_approx: bool) -> int:
+    def add_number_round_score(self, is_exact: bool, is_good_approx: bool) -> int:
         """
         Scores for the Number Round.
-        - Exact: 10 points
-        - Best Approx (if no exact): 7 points
+        - Exact hit: 10 points.
+        - No exact route existed AND |answer - target| <= APPROX_TOLERANCE:
+          7 points (the tolerance check lives in main.py so the rule stays
+          visible next to the round data it depends on).
         """
         if is_exact:
             self.score += 10
-        elif is_best_approx:
+        elif is_good_approx:
             self.score += 7
         return self.score
 
