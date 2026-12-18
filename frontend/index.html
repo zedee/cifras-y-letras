@@ -12,61 +12,53 @@
 <body>
     <div id="game-container">
         <header>
-            <h1 style="margin: 0;">Cifras y Letras</h1>
-            <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
-                <!-- Game variations section -->
-                <div class="game-variations-selector">
-                    <!-- Practice Mode Section -->
-                    <div id="practice-mode-settings" style="background: #f0f0f0; padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 10px;">
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
-                            <input type="checkbox" id="practice_mode_toggle">
-                            <label for="practice_mode_toggle" style="font-weight: bold;">Modo Práctica</label>
-                        </div>
-                        <div style="font-size: 0.8rem;">
-                            <label for="round_type_select">Tipo de ronda:</label>
-                            <select id="round_type_select" style="padding: 2px;">
-                                <option value="both">Mixtas (Normal)</option>
-                                <option value="numbers">Solo Números</option>
-                                <option value="letters">Solo Letras</option>
-                            </select>
-                        </div>
+            <div class="header-controls">
+                <h1>Cifras y Letras</h1>
+                
+                <!-- Practice Mode Section -->
+                <div id="practice-mode-settings">
+                    <div class="settings-toggle-row">
+                        <input type="checkbox" id="practice_mode_toggle">
+                        <label for="practice_mode_toggle" class="settings-label">Modo Práctica</label>
                     </div>
-
-                    <!-- Free Mode (Modo Libre): custom picks, no timer -->
-                    <div id="free-mode-settings">
-                        <label for="free_mode_toggle" class="toggle-row">
-                            <input type="checkbox" id="free_mode_toggle">
-                            <span>Modo Libre (sin reloj)</span>
-                        </label>
-                        <div style="font-size: 0.8rem; color: #666;">Elige tus cifras/letras y el objetivo — ideal mientras ves el programa.</div>
-                    </div>
-
-                    <!-- Timer control -->
-                    <div id="timer-control">
-                        <label for="timers_toggle" class="toggle-row">
-                            <input type="checkbox" id="timers_toggle" checked>
-                            <span>Temporizador (40 s cifras · 30 s letras)</span>
-                        </label>
-                    </div>
-
-                    <!-- Show-solution-steps control (numbers rounds, whenever an exact solution exists) -->
-                    <div id="solution-control">
-                        <label for="show_solution_toggle" class="toggle-row">
-                            <input type="checkbox" id="show_solution_toggle" checked>
-                            <span>Mostrar solución óptima al terminar la ronda</span>
-                        </label>
-                    </div>
-
-                    <!-- Game start / pause controls -->
-                    <div>
-                        <button id="start-game-btn">Empezar / Reiniciar</button>
-                        <button id="pause-btn">Pausa</button>
+                    <div class="settings-desc">
+                        <label for="round_type_select">Tipo de ronda:</label>
+                        <select id="round_type_select" class="round-type-select">
+                            <option value="both">Mixtas (Normal)</option>
+                            <option value="numbers">Solo Números</option>
+                            <option value="letters">Solo Letras</option>
+                        </select>
                     </div>
                 </div>
-            </div>
-        </header>
 
-        <main>
+                <!-- Free Mode (Modo Libre): custom picks, no timer -->
+                <div id="free-mode-settings">
+                    <label for="free_mode_toggle" class="toggle-row">
+                        <input type="checkbox" id="free_mode_toggle">
+                        <span>Modo Libre (sin reloj)</span>
+                    </label>
+                    <p class="settings-desc">Elige tus cifras/letras y el objetivo — ideal mientras ves el programa.</p>
+                </div>
+
+                <!-- Timer control -->
+                <div id="timer-control">
+                    <label for="timers_toggle" class="toggle-row">
+                        <input type="checkbox" id="timers_toggle" checked>
+                        <span>Temporizador (40 s cifras · 30 s letras)</span>
+                    </label>
+                </div>
+
+                <!-- Show-solution-steps control (numbers rounds, whenever an exact solution exists) -->
+                <div id="solution-control">
+                    <label for="show_solution_toggle" class="toggle-row">
+                        <input type="checkbox" id="show_solution_toggle" checked>
+                        <span>Mostrar solución óptima al terminar la ronda</span>
+                    </label>
+                </div>
+
+                <button id="start-game-btn">Empezar / Reiniciar</button>
+                <button id="pause-btn">Pausa</button>
+            </div>
             <div class="stats">
                 <div class="stat-box">
                     <span class="label">Puntos</span>
@@ -81,7 +73,9 @@
                     <span id="timer">00:00</span>
                 </div>
             </div>
+        </header>
 
+        <main>
             <div id="round-info">
                 <h2 id="round-title">Bienvenido!</h2>
                 <p id="round-description">Presiona "Empezar" para comenzar.</p>
@@ -105,7 +99,7 @@
                 </div>
 
                 <!-- New containers for the interactive Number Round -->
-                <div id="number-interaction-ui" style="display: none;">
+                <div id="number-interaction-ui" class="hidden">
                     <div id="operator-selector" class="operator-group">
                         <button class="op-btn" data-op="+">+</button>
                         <button class="op-btn" data-op="-">-</button>
@@ -138,7 +132,7 @@
             </div>
         </div>
 
-        <footer style="margin-top: 2rem; font-size: 0.7rem; color: #999;">
+        <footer>
             Cifras y Letras - Solo Mode Engine
         </footer>
     </div>

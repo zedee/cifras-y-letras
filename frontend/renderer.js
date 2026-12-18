@@ -48,11 +48,11 @@ export function setRoundInfo(title, description, hint) {
     elements.inputHint.innerText = hint;
 }
 
-export function setInput(value, isReadOnly = false, bgColor = "", cursor = "default") {
+export function setInput(value, isReadOnly = false, state = "") {
     elements.userInput.value = value;
     elements.userInput.readOnly = isReadOnly;
-    elements.userInput.style.backgroundColor = bgColor;
-    elements.userInput.style.cursor = cursor;
+    // Visual states live in CSS classes instead of inline styles.
+    elements.userInput.classList.toggle('input-computed', state === 'computed');
 }
 
 export function getInputValue() {
@@ -69,45 +69,31 @@ export function clearContent() {
 
 export function createTargetNumber(target) {
     const targetDiv = document.createElement('div');
-    targetDiv.style.fontSize = "1.5rem";
-    targetDiv.style.color = "#007bff";
-    targetDiv.style.marginBottom = "1rem";
+    targetDiv.className = 'target-number'; // styling lives in style.css
     targetDiv.innerText = "Objetivo: " + target;
     elements.contentArea.appendChild(targetDiv);
     return targetDiv;
 }
 
 export function setTargetVisibility(targetDiv, isVisible) {
-    if (targetDiv.classList.contains('hidden')) {
-        return isVisible ? targetDiv.classList.remove('hidden') : false;
-    } else {
-        targetDiv.style.display = isVisible ? "block" : "none";
-    }
+    // Single mechanism: the global .hidden rule (display:none !important).
+    targetDiv.classList.toggle('hidden', !isVisible);
 }
 
 export function showHint(hintText) {
     const hintBtn = document.createElement('button');
+    hintBtn.className = 'hint-toggle-btn';
     hintBtn.innerText = "Mostrar Solución Óptima";
-    hintBtn.style.marginTop = "10px";
-    hintBtn.style.backgroundColor = "#6c757d";
-    hintBtn.style.fontSize = "0.8rem";
-    
+
     const hintArea = document.createElement('div');
     hintArea.id = 'best-path-hint';
-    hintArea.style.display = 'none';
-    hintArea.style.marginTop = "10px";
-    hintArea.style.padding = "10px";
-    hintArea.style.background = "#e9ecef";
-    hintArea.style.borderRadius = "8px";
-    hintArea.style.fontSize = "0.9rem";
+    hintArea.className = 'hidden'; // revealed via class toggle, not inline display
     hintArea.innerHTML = `<strong>Mejor camino:</strong> ${hintText}`;
-    
+
     elements.contentArea.appendChild(hintBtn);
     elements.contentArea.appendChild(hintArea);
-    
-    hintBtn.onclick = () => {
-        hintArea.style.display = hintArea.style.display === 'none' ? 'block' : 'none';
-    };
+
+    hintBtn.onclick = () => hintArea.classList.toggle('hidden');
 }
 
 export async function animateNumbers(numbers, delay) {
@@ -165,7 +151,7 @@ export function renderChips(numbers, selectedA, selectedB, forceRebuild = false)
         });
     }
     
-    elements.interactionUI.style.display = "block";
+    elements.interactionUI.classList.remove('hidden');
 }
 
 export function updateHistory(history) {
@@ -184,14 +170,14 @@ export function showFeedback(message, score, suggestions = []) {
     if (suggestions.length > 0) {
         suggestionsHtml = `
             <div class="word-suggestions">
-                <h4 style="margin-bottom: 5px; color: #555;">Sugerencias:</h4>
-                <p style="margin: 0; font-style: italic; color: #666;">${suggestions.join(', ')}</p>
+                <h4 class="suggestions-title">Sugerencias:</h4>
+                <p class="suggestions-list">${suggestions.join(', ')}</p>
             </div>
         `;
     }
 
     elements.contentArea.innerHTML = `
-        <div style="text-align: center; padding: 20px;">
+        <div class="feedback-wrap">
             <h2 class="feedback-message">${message}</h2>
             <p>Puntos actuales: ${score}</p>
             ${suggestionsHtml}
@@ -207,7 +193,7 @@ export function toggleControls(isVisible) {
 }
 
 export function setInteractionUIVisibility(isVisible) {
-    elements.interactionUI.style.display = isVisible ? "block" : "none";
+    elements.interactionUI.classList.toggle('hidden', !isVisible);
 }
 
 export function setOpBtnActive(op) {
@@ -220,12 +206,8 @@ export function setOpBtnNone() {
     elements.opBtns.forEach(btn => btn.classList.remove('active'));
 }
 
-export function setContentText(text, fontSize, color) {
-    elements.contentArea.innerHTML = "";
-    elements.contentArea.innerText = text;
-    elements.contentArea.style.fontSize = fontSize;
-    elements.contentArea.style.color = color;
-}
+// NOTE: the former setContentText() helper was removed — it was unused and
+// the only place injecting inline font styles; use clearContent()/setRoundInfo().
 
 /**
  * Renders letters as individual spans inside a wrapper to allow for dimming effects.
@@ -234,17 +216,11 @@ export function renderLetters(letters) {
     elements.contentArea.innerHTML = ""; // Clear previous content
     const wrapper = document.createElement('div');
     wrapper.id = "letters-pool-wrapper";
-    wrapper.style.display = "flex";
-    wrapper.style.flexWrap = "wrap";
-    wrapper.style.gap = "10px";
-    wrapper.style.justifyContent = "center";
+    wrapper.className = "letters-pool-wrapper"; // styling lives in style.css
 
     letters.forEach(char => {
         const span = document.createElement('span');
         span.innerText = char;
-        span.style.fontSize = "2.5rem";
-        span.style.color = "#333";
-        span.style.fontWeight = "bold";
         span.className = "letter-chip";
         span.dataset.char = char;
         wrapper.appendChild(span);
@@ -268,16 +244,13 @@ export function dimLetters(inputValue) {
         charCounts[char] = (charCounts[char] || 0) + 1;
     }
 
-    // Reset all chips to original color
-    spans.forEach(span => {
-        span.style.color = "#333";
-    });
+    // Reset all chips, then dim the ones already consumed by the input.
+    spans.forEach(span => span.classList.remove('dimmed'));
 
-    // Dim chips that match the input frequency
     spans.forEach(span => {
         const char = span.dataset.char;
         if (charCounts[char] > 0) {
-            span.style.color = "#ccc"; // Clear grey
+            span.classList.add('dimmed');
             charCounts[char]--;
         }
     });
@@ -285,9 +258,9 @@ export function dimLetters(inputValue) {
 
 export function showVowelSelection() {
     elements.contentArea.innerHTML = `
-        <div style="text-align: center; padding: 20px;">
+        <div class="centered-panel">
             <h3>Elige el número de vocales:</h3>
-            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
+            <div class="vowel-choice-row">
                 <button class="vowel-btn" data-count="3">3</button>
                 <button class="vowel-btn" data-count="4">4</button>
                 <button class="vowel-btn" data-count="5">5</button>
@@ -298,9 +271,6 @@ export function showVowelSelection() {
 
     const buttons = elements.contentArea.querySelectorAll('.vowel-btn');
     buttons.forEach(btn => {
-        btn.style.padding = "10px 20px";
-        btn.style.fontSize = "1.2rem";
-        btn.style.cursor = "pointer";
         btn.onclick = () => {
             const count = parseInt(btn.dataset.count);
             window.onVowelSelected(count);
@@ -353,7 +323,7 @@ export function showNumberSelectionScreen({ onConfirm, error = "", initial = nul
             <p class="free-setup-sub">Pulsa para añadir una cifra (se permiten repeticiones, como en el programa).</p>
             <div id="free-pool" class="free-pool"></div>
             <div id="free-selection" class="free-selection"></div>
-            <div id="free-counter" class="free-counter">0 / 6 seleccionadas</div>
+            <div id="free-counter" class="free-counter"></div> <!-- filled by refresh() -->
             <div class="free-target-row">
                 <input type="number" id="free-target-input" min="1" max="999" step="1" placeholder="Objetivo (p. ej. 748)">
                 <button id="free-numbers-play" disabled>Jugar</button>
@@ -408,10 +378,10 @@ export function showLetterSelectionScreen({ onConfirm, error = "", initialConson
             <input type="text" id="free-consonants-input" placeholder="p. ej. BCDFGLMNPR" maxlength="24" autocomplete="off">
             <div class="free-vowel-row">
                 <span>Vocales:</span>
-                <button class="vowel-btn free-choice-btn" data-count="3">3</button>
-                <button class="vowel-btn free-choice-btn" data-count="4">4</button>
-                <button class="vowel-btn free-choice-btn" data-count="5">5</button>
-                <button class="vowel-btn free-choice-btn" data-count="6">6</button>
+                <button class="vowel-btn" data-count="3">3</button>
+                <button class="vowel-btn" data-count="4">4</button>
+                <button class="vowel-btn" data-count="5">5</button>
+                <button class="vowel-btn" data-count="6">6</button>
             </div>
             <p id="free-letters-hint" class="free-counter"></p>
             <button id="free-back-to-chooser" class="free-link-btn">← Tipos de ronda</button>

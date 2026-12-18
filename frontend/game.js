@@ -104,7 +104,7 @@ export function showSolutionOverlay(wasExact = false) {
         }
 
         // Green for an achieved goal; amber when revealing the answer after a miss or timeout.
-        titleEl.style.color = wasExact ? '#28a745' : '#e0a800';
+        titleEl.classList.toggle('solution-title-miss', !wasExact);
 
         overlay.classList.remove('hidden');
 
@@ -179,11 +179,10 @@ function updateTimerDisplay() {
     if (!wrap || !fill) return;
     const total = state.roundTimeLimit || 1;
     const ratio = Math.max(state.timerRemaining, 0) / total;
-    fill.style.width = (ratio * 100) + '%';
-    let color = '#28a745';                      // green: more than half left
-    if (ratio <= 0.2) color = '#dc3545';        // red: final warning stretch
-    else if (ratio <= 0.45) color = '#f0ad4e'; // amber: running low
-    fill.style.backgroundColor = color;
+    fill.style.width = (ratio * 100) + '%'; // genuinely dynamic: kept inline
+    // Colour thresholds live in CSS classes instead of inline styles.
+    fill.classList.toggle('bar-amber', ratio > 0.2 && ratio <= 0.45);
+    fill.classList.toggle('bar-red', ratio > 0 && ratio <= 0.2);
     wrap.classList.toggle('timebar-low', ratio > 0 && ratio <= 0.2);
 }
 
@@ -231,9 +230,6 @@ export function setPaused(isPaused) {
 // Shared end-of-round flow (used by submitAnswer and handleTimeUp).
 function advanceToNextRound() {
     renderer.setInput("", false);
-    if (state.currentRoundType === "numbers") {
-        renderer.setInput("", false, "", "default");
-    }
 
     if (freeModeEnabled()) {
         startFreeSetup(); // Same category as the round just played ('alternate' flips it)
@@ -339,7 +335,7 @@ export function addCalculation() {
     });
 
     if (state.currentRoundType === "numbers") {
-        renderer.setInput(result, true, "#e9ecef", "not-allowed");
+        renderer.setInput(result, true, "computed");
     }
 
     selectedA = null;

@@ -31,7 +31,6 @@ body {
 /* --- Header & Stats --- */
 header {
     display: flex;
-    flex-direction: column;
     justify-content: space-between;
     align-items: center;
     border-bottom: 2px solid #eee;
@@ -40,16 +39,9 @@ header {
     gap: 1rem;
 }
 
-.game-variations-selector {
-    display: flex;
-    flex-direction: column;
-    flex-wrap: wrap;
-}
-
 .stats {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     gap: 1rem;
     
     @media screen and (min-width: 720px) {
@@ -104,8 +96,6 @@ button:hover {
 
 /* --- Main Content --- */
 main {
-    display: flex;
-    flex-direction: column;
     margin-bottom: 1rem;
 }
 
@@ -325,13 +315,17 @@ footer {
     width: 100%;
 }
 
-/*.letter-chip {
-    display: inline-flex;
-    background-color: #00008e;
-    padding: 0.4rem;
-    border-radius: 6px;
-    color: white;
-}*/
+.letter-chip {
+    font-size: 2.5rem;
+    color: #333;
+    font-weight: bold;
+    user-select: none;
+}
+
+/* Consumed by the current input (see dimLetters) */
+.letter-chip.dimmed {
+    color: #ccc;
+}
 
 /* Feedback messages */
 .feedback-message {
@@ -354,15 +348,62 @@ footer {
     display: none !important;
 }
 
-/* --- Timer control & time bar --- */
+/* --- Header setting boxes & controls (timer, solution steps,
+   practice mode, free mode) — styling previously inlined in index.html --- */
 #timer-control,
-#solution-control {
+#solution-control,
+#practice-mode-settings,
+#free-mode-settings {
     background: #f0f0f0;
     padding: 0.4rem 10px;
     border-radius: 8px;
     border: 1px solid #ccc;
     width: max-content;
     margin-bottom: 0.5rem;
+}
+
+.header-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+header h1 {
+    margin: 0;
+}
+
+.settings-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+/* Keep the checkbox compact, like .toggle-row */
+.settings-toggle-row input[type="checkbox"] {
+    width: auto;
+    padding: 0;
+    accent-color: #28a745;
+    transform: scale(1.3);
+    cursor: pointer;
+}
+
+.settings-label {
+    font-weight: bold;
+}
+
+.settings-desc {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 4px;
+}
+
+.round-type-select {
+    padding: 2px;
 }
 
 .toggle-row {
@@ -515,15 +556,6 @@ footer {
 }
 
 /* --- Modo Libre (free mode) setup screens --- */
-#free-mode-settings {
-    background: #f0f0f0;
-    padding: 0.4rem 10px;
-    border-radius: 8px;
-    border: 1px solid #ccc;
-    width: max-content;
-    margin-bottom: 0.5rem;
-}
-
 .free-setup {
     text-align: center;
     padding: 20px;
@@ -676,4 +708,89 @@ footer {
 .vowel-btn.free-vowel-preferred {
     border: 2px solid #28a745;
     background: #eaf7ee;
+}
+
+/* --- Classes replacing former inline styles (renderer.js) --- */
+
+/* Generic centered content panel (vowel selection, feedback area) */
+.centered-panel {
+    text-align: center;
+    padding: 20px;
+}
+
+/* Read-only field showing the running computed total in number rounds */
+.input-computed {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+}
+.target-number {
+    font-size: 1.5rem;
+    color: #007bff;
+    margin-bottom: 1rem;
+}
+
+.feedback-wrap {
+    text-align: center;
+    padding: 20px;
+}
+
+.suggestions-title {
+    margin-bottom: 5px;
+    color: #555;
+}
+
+.suggestions-list {
+    margin: 0;
+    font-style: italic;
+    color: #666;
+}
+
+.hint-toggle-btn {
+    margin-top: 10px;
+    background-color: #6c757d;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+#best-path-hint {
+    margin-top: 10px;
+    padding: 10px;
+    background: #e9ecef;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.letters-pool-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+}
+
+.vowel-choice-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+/* Shared by the normal vowel screen and the free-mode letters screen */
+.vowel-btn {
+    padding: 10px 20px;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+/* Amber title variant on the solution overlay (missed round reveal) */
+#solution-card h2.solution-title-miss {
+    color: #e0a800;
+}
+
+/* Time-bar colour thresholds (green is the default fill above) */
+#time-bar-fill.bar-amber {
+    background-color: #f0ad4e;
+}
+
+#time-bar-fill.bar-red {
+    background-color: #dc3545;
 }
