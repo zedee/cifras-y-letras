@@ -69,8 +69,16 @@ export function clearContent() {
 
 export function createTargetNumber(target) {
     const targetDiv = document.createElement('div');
-    targetDiv.className = 'target-number'; // styling lives in style.css
-    targetDiv.innerText = "Objetivo: " + target;
+    targetDiv.className = 'target-number'; // stacking lives in style.css
+    // Label on top, value below (parent is a flex column); the number gets
+    // its own span so it can be sized independently.
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'target-label';
+    labelSpan.textContent = 'Objetivo:';
+    const valueSpan = document.createElement('span');
+    valueSpan.className = 'target-value';
+    valueSpan.textContent = String(target);
+    targetDiv.append(labelSpan, valueSpan);
     elements.contentArea.appendChild(targetDiv);
     return targetDiv;
 }

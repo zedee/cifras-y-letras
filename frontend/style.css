@@ -687,9 +687,23 @@ footer {
 
 /* The number-round target line (renderer.createTargetNumber) */
 .target-number {
-    font-size: 1.5rem;
-    color: var(--color-primary);
+    display: flex;
+    flex-direction: column;   /* "Objetivo:" stacked above the number */
+    align-items: center;      /* keep it centered over the grid below */
     margin-bottom: 1rem;
+}
+
+.target-label {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+}
+
+.target-value {
+    font-size: 4rem;
+    line-height: 1.1;
+    font-weight: bold;
+    color: var(--color-primary);
 }
 
 /* Read-only field showing the running computed total (renderer.setInput) */
