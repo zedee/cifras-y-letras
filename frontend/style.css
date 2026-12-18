@@ -31,6 +31,7 @@ body {
 /* --- Header & Stats --- */
 header {
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
     align-items: center;
     border-bottom: 2px solid #eee;
@@ -39,9 +40,16 @@ header {
     gap: 1rem;
 }
 
+.game-variations-selector {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+}
+
 .stats {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 1rem;
     
     @media screen and (min-width: 720px) {
@@ -96,6 +104,8 @@ button:hover {
 
 /* --- Main Content --- */
 main {
+    display: flex;
+    flex-direction: column;
     margin-bottom: 1rem;
 }
 
