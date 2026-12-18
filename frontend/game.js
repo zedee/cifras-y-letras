@@ -446,8 +446,14 @@ async function playNumbersRound(data, roundLabel) {
                           "Usa los botones para realizar cálculos.");
 
     const targetNumberDiv = renderer.createTargetNumber(data.target);
-    // The target is visible but spinning random digits while the figures appear.
-    renderer.startTargetFlicker(targetNumberDiv, data.target);
+    const freeRun = freeModeEnabled();
+    if (freeRun) {
+        // Known values, no theatrics: the real number is visible immediately.
+        renderer.setTargetVisibility(targetNumberDiv, true);
+    } else {
+        // The target spins random digits while the figures appear.
+        renderer.startTargetFlicker(targetNumberDiv, data.target);
+    }
     renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), true);
 
     currentNumbers = data.numbers.map((val, idx) => ({
@@ -457,8 +463,9 @@ async function playNumbersRound(data, roundLabel) {
         isOriginal: true
     }));
 
-    await renderer.animateNumbers(currentNumbers, numberShowDelay);
-    renderer.settleTarget(targetNumberDiv, data.target); // lock in + pop
+    // Free mode: figures appear instantly (no staggered reveal).
+    await renderer.animateNumbers(currentNumbers, freeRun ? 0 : numberShowDelay);
+    if (!freeRun) renderer.settleTarget(targetNumberDiv, data.target); // lock in + pop
     if (freeModeEnabled()) attachFreeBackButton();
 
     // No clock in Free Mode; practice/normal honour the toggle (a practice
@@ -543,15 +550,16 @@ window.onFreeBackToChooser = () => {
 };
 
 function nextFreeCategory() {
-    if (state.free_preferred === "alternate") {
-        return state.free_last_category === "letters" ? "numbers" : "letters";
-    }
+    // The chooser offers only Números / Letras now ('alternate' was removed).
     return state.free_preferred || "numbers";
 }
 
 export function startFreeSetup(forcedCategory = null, errorMessage = "") {
     const category = forcedCategory || nextFreeCategory();
     renderer.clearContent();
+    // The grid wrapper lives outside content-area: defensively hide it here so
+    // every path into a setup screen (entry, cancel-mid-round) is covered.
+    renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), false);
     if (category === "numbers") {
         renderer.setRoundInfo("Modo Libre: Números", "Elige tus seis cifras y el número objetivo.",
                               "Sin reloj — tómate tu tiempo.");
@@ -566,8 +574,8 @@ export function startFreeSetup(forcedCategory = null, errorMessage = "") {
         renderer.showLetterSelectionScreen({
             onConfirm: handleFreeLettersSetup,
             error: errorMessage,
-            initialConsonants: state.free_last_letters ? state.free_last_letters.consonants : "",
-            initialVowelCount: state.free_last_letters ? state.free_last_letters.vowelCount : 3
+            initialLetters: (state.free_last_letters && typeof state.free_last_letters.letters === "string")
+                ? state.free_last_letters.letters : ""
         });
     }
 }
@@ -579,6 +587,10 @@ async function handleFreeNumbersSetup(numbers, target) {
         state.free_last_category = "numbers";
         state.currentFreeCategory = "numbers";
         state.free_last_numbers = { numbers, target };
+        // The spinner lives inside content-area and nothing else clears it on
+        // this path: wipe it (plus leftover setup markup) before playing.
+        renderer.setLoading(false);
+        renderer.clearContent();
         await playNumbersRound(data, "Modo Libre: Números — objetivo " + data.target);
     } catch (e) {
         console.error(e);
@@ -587,13 +599,13 @@ async function handleFreeNumbersSetup(numbers, target) {
     }
 }
 
-async function handleFreeLettersSetup(consonants, vowelCount) {
+async function handleFreeLettersSetup(letters) {
     renderer.setLoading(true, "Preparando letras...");
     try {
-        const data = await Apiservice.fetchFreeLetters(consonants, vowelCount);
+        const data = await Apiservice.fetchFreeLetters(letters);
         state.free_last_category = "letters";
         state.currentFreeCategory = "letters";
-        state.free_last_letters = { consonants, vowelCount };
+        state.free_last_letters = { letters };
         await playLetterRound(data, "Modo Libre: Letras");
     } catch (e) {
         console.error(e);
@@ -640,6 +652,9 @@ export async function startGame() {
     if (freeModeEnabled()) {
         renderer.clearContent();
         renderer.setInteractionUIVisibility(false);
+        // The grid wrapper lives OUTSIDE content-area, so clearContent() never
+        // touched it: hide it explicitly or it lingers over the setup screens.
+        renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), false);
         state.currentData = null;
         calculationHistory = [];
         selectedA = null;

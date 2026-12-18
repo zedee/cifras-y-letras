@@ -1148,3 +1148,10 @@ button:not(:disabled):active { transform: translateY(1px); }
     justify-content: center;
     margin: 0.8rem 0 1rem;
 }
+
+/* Modo Libre: selected vowel toggles */
+.vowel-btn.vowel-on {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+    border-color: var(--color-primary-dark);
+}

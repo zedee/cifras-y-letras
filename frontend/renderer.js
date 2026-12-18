@@ -558,7 +558,6 @@ export function showFreeCategoryChooser() {
             <div class="free-choice-row">
                 <button class="free-choice-btn" data-cat="numbers">🔢 Números</button>
                 <button class="free-choice-btn" data-cat="letters">🔤 Letras</button>
-                <button class="free-choice-btn" data-cat="alternate">⇄ Alternar</button>
             </div>
         </div>
     `;
@@ -628,58 +627,77 @@ export function showNumberSelectionScreen({ onConfirm, error = "", initial = nul
     refresh();
 }
 
-export function showLetterSelectionScreen({ onConfirm, error = "", initialConsonants = "", initialVowelCount = 3 } = {}) {
+export function showLetterSelectionScreen({ onConfirm, error = "", initialLetters = "" } = {}) {
+    // Placeholder: a fresh random example that always obeys the rules —
+    // 3–6 vowels plus just enough consonants to total exactly 10 letters.
+    const makeExample = () => {
+        const VOWELS = ['A', 'E', 'I', 'O', 'U'];
+        const CONSONANTS = [...'BCDFGHJKLMNPQRSTVWXYZÑ'];
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const nVowels = 3 + Math.floor(Math.random() * 4); // 3, 4, 5 or 6
+        const letters = [];
+        for (let i = 0; i < nVowels; i++) letters.push(pick(VOWELS));
+        while (letters.length < 10) letters.push(pick(CONSONANTS));
+        // Fisher–Yates so vowels don't clump at the front like they always do.
+        for (let i = letters.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [letters[i], letters[j]] = [letters[j], letters[i]];
+        }
+        return letters.join('');
+    };
+
     elements.contentArea.innerHTML = `
         <div class="free-setup">
-            <h3>Tus consonantes</h3>
-            <p class="free-setup-sub">Como en el programa: 10 letras en total. Escribe las consonantes y pulsa cuántas vocales quieres.</p>
-            <input type="text" id="free-consonants-input" placeholder="p. ej. BCDFGLMNPR" maxlength="24" autocomplete="off">
-            <div class="free-vowel-row">
-                <span>Vocales:</span>
-                <button class="vowel-btn" data-count="3">3</button>
-                <button class="vowel-btn" data-count="4">4</button>
-                <button class="vowel-btn" data-count="5">5</button>
-                <button class="vowel-btn" data-count="6">6</button>
-            </div>
+            <h3>Tus letras</h3>
+            <p class="free-setup-sub">Escribe hasta 10 letras — vocales y consonantes mezcladas, como en el programa.</p>
+            <input type="text" id="free-letters-input" placeholder="p. ej. ${makeExample()}" maxlength="10" autocomplete="off" spellcheck="false">
             <p id="free-letters-hint" class="free-counter"></p>
-            <button id="free-back-to-chooser" class="free-link-btn">← Tipos de ronda</button>
+            <div class="free-target-row">
+                <button type="button" id="free-letters-play" disabled>Jugar</button>
+                <button type="button" id="free-back-to-chooser" class="free-link-btn">← Tipos de ronda</button>
+            </div>
         </div>
     `;
 
     renderFreeError(elements.contentArea.querySelector('.free-setup'), error);
+    const input = document.getElementById('free-letters-input');
+    const hint = document.getElementById('free-letters-hint');
+    const playBtn = document.getElementById('free-letters-play');
+    if (initialLetters) input.value = initialLetters;
+
+    // Any mix of vowels and consonants, 5–10 letters (the dictionary's minimum
+    // word length is 5, so shorter sets could never form a valid answer).
+    const cleanLetters = () => (input.value || '').toUpperCase().replace(/\s+/g, '');
+    const stateOf = () => {
+        const s = cleanLetters();
+        if (s.length && ![...s].every(c => /^[A-ZÑ]$/.test(c))) {
+            return { ok: false, message: 'Solo letras (A-Z y Ñ), sin espacios ni acentos.' };
+        }
+        const vowels = [...s].filter(c => "AEIOU".includes(c)).length;
+        if (vowels < 3 || vowels > 6) {
+            return { ok: false, message: `Usa entre 3 y 6 vocales (tienes ${vowels}).` };
+        }
+        if (s.length > 10) return { ok: false, message: 'Máximo 10 letras en total.' };
+        if (s.length < 5) return { ok: false, message: `Escribe al menos 5 letras (llevas ${s.length}).` };
+        return { ok: true, message: `Listo — ${s.length} de 10 letras (${vowels} vocales).`, letters: s };
+    };
+
+    const refresh = () => {
+        const st = stateOf();
+        hint.innerText = st.message;
+        playBtn.disabled = !st.ok;
+    };
+
     document.getElementById('free-back-to-chooser').onclick =
         () => window.onFreeBackToChooser && window.onFreeBackToChooser();
 
-    const input = document.getElementById('free-consonants-input');
-    if (initialConsonants) input.value = initialConsonants;
-    const hint = document.getElementById('free-letters-hint');
-
-    const cleanConsonants = () => (input.value || '').toUpperCase().replace(/\s+/g, '');
-    const updateHint = () => {
-        const n = [...cleanConsonants()].length;
-        hint.innerText = `Consonantes escritas: ${n} — necesitarás 7 con 3 vocales, 6 con 4, 5 con 5 o 4 con 6.`;
+    playBtn.onclick = () => {
+        const st = stateOf();
+        if (!st.ok) { hint.innerText = st.message; return; }
+        if (onConfirm) onConfirm(st.letters);
     };
 
-    // Highlight the vowel button matching the prefilled/last-used count.
-    const preferredBtn = elements.contentArea.querySelector(`.vowel-btn[data-count="${initialVowelCount}"]`);
-    if (preferredBtn) preferredBtn.classList.add('free-vowel-preferred');
-
-    elements.contentArea.querySelectorAll('.vowel-btn').forEach(btn => {
-        btn.onclick = () => {
-            const count = parseInt(btn.dataset.count);
-            const consonants = cleanConsonants();
-            const needed = 10 - count;
-            const allValid = [...consonants].every(c => /^[A-ZÑ]$/.test(c) && !"AEIOU".includes(c));
-            if (!allValid) { hint.innerText = "Solo letras (A-Z y Ñ), sin vocales."; return; }
-            if (consonants.length !== needed) {
-                hint.innerText = `Necesitas exactamente ${needed} consonantes para ${count} vocales (escribiste ${consonants.length}).`;
-                return;
-            }
-            if (onConfirm) onConfirm(consonants, count);
-        };
-    });
-
-    input.addEventListener('input', updateHint);
-    updateHint();
+    input.addEventListener('input', refresh);
+    refresh();
     input.focus();
 }

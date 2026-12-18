@@ -49,7 +49,7 @@ In this game show, two contestants must make it through a certain number of roun
 - This is a 1MB text file with a lot of entries. If this would be more performant by using SQLite, then we can create a mini database to hold the words.
 - If a word contains accents or other diacritical marks, such as an umlaut, the contestant must enter the letters with the correct accents. The word will be considered correct if it is spelled correctly. Otherwise, the word will not be counted as correct.
 - This dictonary can have cases in which the word contains a "comma", for example: "cinemático, ca". This means that the word can have more than one "genre" (masculine, femenine), so in this case "cinemáti*co*" and "cinemáti*ca*" would be both *valid* words.
-- Verb conjugaction is also, however, we're not convering this yet. Spanish conjugations are a bit tricky and that would need a separate engine for itself and build some logic to check the conjugations (this would be quite complex to do in the first iteration), as well as distinguish and knowing which words are 'verbs' and which ones are not.
+- Verb conjugaction is also. *(UPDATE 2026-12: now implemented — `backend/engine/verbs.py` resolves regular -ar/-er/-ir forms plus irregular tables; validation also handles plurals, gender alternation such as "cruda" ↔ "crudo", and y→i transitions.)*
 
 ### Other technical aspects
 - Separate concerns, and go step by step. First, implement the game engine itself (with a subengine for the numbers, and other for the letters). In the first iterations I prefer functionality over quality of presentation.
@@ -74,3 +74,25 @@ In this game show, two contestants must make it through a certain number of roun
 - [Des Chiffres et des Lettres (Wikipedia)](https://en.wikipedia.org/wiki/Des_chiffres_et_des_lettres)
 - [Countdown (game show, Wikipedia)](https://en.wikipedia.org/wiki/Countdown_(game_show))
 - [Cifras y Letras (Wikpedia)](https://es.wikipedia.org/wiki/Cifras_y_letras)
+
+
+## Implementation status notes (updated 2026-12-19)
+
+Deviations from / additions to the original spec above:
+
+- **Modes**: Normal, Practice (timer + round-type toggles), and Modo Directo/Modo Libre
+  (fully user-chosen numbers/target/letters, no clock). Official-rules scoring is preserved;
+  in Modo Libre there are no points — it's a practice loop.
+- **Numbers reveal**: figures appear staggered while the target displays spinning random digits,
+  settling on the real value at the end (slot-machine effect). Modo Libre shows everything instantly.
+- **Approximation rule**: exact hit or best route within ±100 awards points; if no exact route
+  exists the round states it and still scores the closest approximation (+7 behaviour for misses,
+  as per show rules).
+- **Modo Libre letters**: players type one free input — 5 to 10 letters in total, of which
+  at least 3 and at most 6 are vowels (hint + backend enforce it). The random 3–6-vowel-count
+  flow remains for normal rounds only. The category chooser offers just Números/letters
+  ('Alternar' was removed as useless in this mode).
+- **Dictionary quirks handled**: DRAE comma headwords ("cinemático, ca"), feminine forms via stem /
+  o-swap probing (`escritora → escritor`, `cruda → crudo`), irregular plurals, accents as typed.
+- **Theming/UI**: three switchable palettes with soft button gradients; navy chips for both numbers
+  and letters; responsive two-column numbers-round controls.

@@ -109,9 +109,10 @@ export const Apiservice = {
         }
     },
 
-    async fetchFreeLetters(consonants, vowelCount) {
+    async fetchFreeLetters(letters) {
         try {
-            return await this._postJson(`${API_BASE}/free-start-letters`, { consonants, vowel_count: vowelCount });
+            // One free-form string of 5–10 letters (any vowel/consonant mix).
+            return await this._postJson(`${API_BASE}/free-start-letters`, { letters });
         } catch (e) {
             console.error("Error starting free letters round:", e);
             throw e;

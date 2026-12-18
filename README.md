@@ -7,6 +7,7 @@ Una app web para ponerte a prueba y jugar tu misma a los juegos de palabras y n�
 3. [Instalación y uso en local](#instalación-y-uso-en-local-o-para-desarrollo)
 4. [Docker y "Containerización"](#docker-y-containerización)
 5. [Descargo de responsabilidad](#disclaimer--descargo-de-responsabilidad)
+6. [Funcionalidad y personalización](#funcionalidad-y-personalización)
 
 ## Preámbulo
 Lectura totalmente **opcional**, puedes ir directo a los [Prerrequisitos](#prerrequisitos)
@@ -105,6 +106,25 @@ docker run -p 8000:8000 --name game_instance cifras-y-letras
 ```bash
 docker stop game_instance
 ```
+
+## Funcionalidad y personalización
+
+Modos de juego disponibles:
+
+- **Normal**: rondas alternadas de números (40 s) y letras (30 s), puntuación acumulada.
+- **Práctica**: toggles independientes de temporizador y de tipo de ronda (solo números / solo letras / mixtas).
+- **Modo Directo (sin tiempo)**: cifras, letras y objetivo totalmente a tu elección; las figuras aparecen al instante.
+
+Personalización visual:
+
+- **Paletas de colores**: tres temas conmutables desde el desplegable sobre el pie de página
+  ("Cálido & Atardecer" por defecto, "Atardecer", "Bosque"). La selección se guarda en
+  `localStorage` y solo requiere editar los bloques `[data-theme]` en `frontend/style.css` para añadir más.
+- **Configuración del frontend**: copia `.env.example` a `.env` y ajusta `API_BASE` según dónde
+  sirvas la API (por defecto `http://localhost:8000`).
+
+Pruebas: `python3 -m pytest tests/` desde la raíz del proyecto. Las reglas completas de cada tipo
+de ronda están en [`game-rules.md`](game-rules.md).
 
 ## Disclaimer / Descargo de responsabilidad
 **English:**

@@ -22,11 +22,11 @@
 - [x] **Milestone 4: Letter Round Engine**
     - [x] Vowel/consonant selection logic.
     - [x] Word-finding algorithm (longest word from letters).
-    - [] "Show possibilities" feature.
+    - [x] "Show possibilities" feature (suggested words + letter count in the reveal modal).
     - [x] Refined vowel weighting based on Spanish frequency.
     - [x] Plural validation logic (Stem normalization: stripping 's' and 'es').
-    - [] Irregular plural validation logic.
-    - [] Check word is verb & verb conjugation check.
+    - [x] Irregular plural validation logic (pies/doses… dict, y→i transitions, stem stripping).
+    - [x] Check word is verb & verb conjugation check (`backend/engine/verbs.py` resolver).
 - [x] **Milestone 4.1: Practice Mode**
     - [x] Practice mode toggle (disables timers and round limits).
     - [x] Round type selection (Numbers only, Letters only, Mixed).
@@ -34,7 +34,12 @@
 - [x] **Milestone 4.2: Modo Libre (Free Mode)**
     - [x] Toggle + mutually exclusive with Practice Mode.
     - [x] Numbers: pick any 6 from the full palette (1-10, 25, 50, 75, 100) + custom target (1-999).
-    - [x] Letters: type your own consonants + vowel count (always 10 letters total).
+    - [x] Letters: **one free input of 5–10 letters** with 3–6 vowels enforced (hint + backend);
+          was "consonants + vowel-count buttons", then "vowel toggles". Backend serves a
+          free-form `letters` field and keeps legacy paths for compatibility.
+    - [x] Chooser simplified: 'Alternar' button removed from Modo Directo.
+    - [x] Free-mode numbers appear **instantly** (no staggered reveal) and the target shows its
+          real value straight away — no slot-machine theatrics when values are user-chosen.
     - [x] No timer; endless loop of setups; solution-steps overlay still available.
     - [x] In-round “Volver a la selección” + back-to-chooser navigation (score untouched; header button = full restart).
     - [x] Setup screens prefill the last tried numbers/target/consonants for quick variations.
@@ -55,7 +60,20 @@
     - [x] Implement auto-fill and anti-cheat for numbers round.
     - [x] Implement feedback system and transition delay.
     - [x] Hide/Show controls for the start screen.
-- [ ] **Milestone 8: Polishing & Documentation**
-    - [ ] Style and layout refinements (spacing, element arrangement).
-    - [ ] Fine-tune feedback messages for specific round outcomes.
-    - [ ] Final testing and Docker deployment.
+- [x] **Milestone 8: Polishing & Documentation**
+    - [x] Style and layout refinements: two-column numbers-round controls (operations list left,
+          ±/×÷ + añadir–borrar right), target number stacked with a large 4rem value.
+    - [x] Fine-tune feedback messages for specific round outcomes ("¡Bien tirada!…", word_status
+          diagnostics distinguishing dictionary-miss from tile-cannot-form).
+    - [x] Docker files exist (Dockerfile, docker-compose.yml, .env.example); final deployment test pending.
+
+## Session log — 2026-12-18/19
+- [x] Theme palette system: `:root` default ("Cálido & Atardecer": warm accents on cool surfaces) +
+      `[data-theme]` blocks (atardecer, bosque); selector lives above the footer and persists in
+      localStorage. Soft gradient sheen shared by buttons/chips/letter tiles.
+- [x] Number & letter chips recolored to navy (`--color-chip`) instead of terracotta; letters tiles
+      became filled navy chips with white glyphs (used/dimmed states stay flat-muted).
+- [x] Slot-machine target reveal in normal rounds: random digits spin while figures appear, settle
+      with a pop on the real value (reduced-motion users get it instantly).
+- [x] Modo Libre bugfixes: grid wrapper hidden on entry/cancel (it lives outside content-area), and
+      user-chosen vowels replaced random vowel draws (max 10 letters, ≥2 consonants + ≥1 vocal).

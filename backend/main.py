@@ -124,8 +124,39 @@ def free_start_numbers(data: dict):
 
 @app.post("/free-start-letters")
 def free_start_letters(data: dict):
+    """Start a custom letter round.
+
+    Two modes share this endpoint:
+      * explicit `vowels` (string/list, e.g. "AEIO"): the user chose every
+        vowel — validated for totals instead of counts;
+      * legacy `vowel_count` (3–6): weighted random vowels fill the rest.
+    """
+    # --- Free-form path: one input string of 5–10 letters, any mix. ---
+    letter_set = data.get("letters")
+    if letter_set is not None:
+        if isinstance(letter_set, str):
+            lchars = [c.upper() for c in letter_set if not c.isspace()]
+        elif isinstance(letter_set, list):
+            lchars = [str(c).upper() for c in letter_set]
+        else:
+            raise HTTPException(status_code=422, detail="Las letras no son válidas.")
+        bad_l = sorted({c for c in lchars if not (("A" <= c <= "Z") or c == "Ñ")})
+        if bad_l:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Carácter no permitido: {' '.join(bad_l)}. Solo letras (A-Z y Ñ)."
+            )
+        n_vowels = sum(1 for c in lchars if c in "AEIOU")
+        if not (3 <= n_vowels <= 6):
+            raise HTTPException(status_code=422, detail=f"Usa entre 3 y 6 vocales (tienes {n_vowels}).")
+        if not (5 <= len(lchars) <= 10):
+            raise HTTPException(status_code=422, detail="Las letras deben ser entre 5 y 10.")
+        random.shuffle(lchars)
+        return {"letters": lchars, "custom": True}
+
     consonants = data.get("consonants", "")
     vowel_count = data.get("vowel_count")
+    user_vowels = data.get("vowels")
 
     if isinstance(consonants, list):
         chars = [str(c) for c in consonants]
@@ -142,6 +173,29 @@ def free_start_letters(data: dict):
             status_code=422,
             detail=f"Carácter no permitido: {' '.join(bad)}. Solo letras (A-Z y Ñ), sin vocales."
         )
+
+    if user_vowels is not None:
+        # --- User-chosen vowels path (total-based validation) ---
+        if isinstance(user_vowels, str):
+            vchars = [c.upper() for c in user_vowels if not c.isspace()]
+        elif isinstance(user_vowels, list):
+            vchars = [str(c).upper() for c in user_vowels]
+        else:
+            raise HTTPException(status_code=422, detail="Las vocales no son válidas.")
+        bad_v = sorted({c for c in vchars if c not in FREE_VOWEL_OPTIONS})
+        if bad_v:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Carácter no permitido en vocales: {' '.join(bad_v)}. Solo A, E, I, O, U."
+            )
+        total = len(chars) + len(vchars)
+        if total > 10:
+            raise HTTPException(status_code=422, detail=f"Máximo 10 letras en total (llevas {total}).")
+        if len(chars) < 2 or len(vchars) < 1:
+            raise HTTPException(status_code=422, detail="Necesitas al menos 2 consonantes y 1 vocal.")
+        letters = chars + vchars
+        random.shuffle(letters)
+        return {"letters": letters, "custom": True}
 
     if vowel_count not in (3, 4, 5, 6):
         raise HTTPException(status_code=422, detail="Elige entre 3 y 6 vocales.")
