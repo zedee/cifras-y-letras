@@ -345,7 +345,8 @@ footer {
 }
 
 /* --- Timer control & time bar --- */
-#timer-control {
+#timer-control,
+#solution-control {
     background: #f0f0f0;
     padding: 0.4rem 10px;
     border-radius: 8px;
@@ -403,4 +404,102 @@ footer {
 /* Keep the bar static while paused */
 #game-container.paused #time-bar-fill {
     transition: none;
+}
+
+/* --- End-of-round solution steps overlay --- */
+#solution-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 1rem;
+}
+
+#solution-overlay.hidden {
+    display: none;
+}
+
+#solution-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    max-width: min(480px, 92vw);
+    max-height: 85vh;
+    overflow-y: auto;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    animation: solution-pop 0.25s ease-out;
+}
+
+@keyframes solution-pop {
+    from { transform: scale(0.85); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+}
+
+#solution-card h2 {
+    margin: 0 0 0.25rem;
+    color: #28a745;
+    font-size: 1.4rem;
+}
+
+#solution-subtitle {
+    margin: 0 0 0.75rem;
+    color: #555;
+    font-size: 0.95rem;
+}
+
+#solution-steps {
+    list-style: none; /* ol numbering is replaced by the step order itself */
+    counter-reset: solution-step;
+    display: inline-block;
+    text-align: left;
+    margin: 0 auto 1rem;
+    padding: 0;
+}
+
+#solution-steps li {
+    font-family: monospace, monospace;
+    font-size: 1.05rem;
+    padding: 0.25rem 0;
+}
+
+#solution-steps li::before {
+    counter-increment: solution-step;
+    content: counter(solution-step) ".";
+    color: #007bff;
+    font-weight: bold;
+    margin-right: 0.4rem;
+}
+
+#solution-countdown-bar {
+    height: 8px;
+    width: 100%;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.9rem;
+}
+
+#solution-countdown-fill {
+    height: 100%;
+    width: 100%;
+    background-color: #007bff;
+    transition: width 1s linear;
+}
+
+#solution-skip-btn {
+    background: #007bff;
+    color: #fff;
+    font-weight: bold;
+    padding: 0.5rem 1.2rem;
+    font-size: 0.95rem;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#solution-skip-btn:hover {
+    background: #0056b3;
 }

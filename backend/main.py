@@ -45,13 +45,16 @@ def get_score():
 def start_numbers():
     numbers = num_engine.generate_numbers()
     target = random.randint(101, 999)
-    # Re-enabled solve with the optimized engine
-    best_val, best_path = num_engine.solve(numbers, target)
+    # Structured steps (expr + intermediate result) power the end-of-round
+    # "how to reach the target" overlay; best_path kept for legacy clients.
+    best_val, steps = num_engine.solve_with_steps(numbers, target)
     return {
         "numbers": numbers,
         "target": target,
         "best_val": best_val,
-        "best_path": best_path
+        "best_path": [num_engine.legacy_step_string(s) for s in steps],
+        "steps": steps,
+        "solvable_exact": best_val == target
     }
 
 @app.get("/start-letters")

@@ -13,7 +13,8 @@ export const state = {
     isLoading: false,
     isPaused: false,
     currentData: null,
-    bestPathHint: "" 
+    bestPathHint: "",
+    solutionSteps: [] 
 };
 
 // Number Round Interaction State
@@ -37,6 +38,87 @@ const TIMER_TICK_MS = 1000;
 function timersEnabled() {
     const el = document.getElementById('timers_toggle');
     return !el || el.checked;
+}
+
+// ---------------------------------------------------------------------------
+// End-of-round solution steps (numbers rounds, exact hits only)
+// ---------------------------------------------------------------------------
+const SOLUTION_READ_TIME = 10; // seconds to read the steps before auto-advancing
+let solutionCountdownInterval = null;
+
+function solutionStepsEnabled() {
+    const el = document.getElementById('show_solution_toggle');
+    return !el || el.checked;
+}
+
+export function dismissSolutionOverlay() {
+    if (solutionCountdownInterval) {
+        clearInterval(solutionCountdownInterval);
+        solutionCountdownInterval = null;
+    }
+    const overlay = document.getElementById('solution-overlay');
+    if (overlay) overlay.classList.add('hidden');
+}
+
+function buildSolutionHintHtml(steps) {
+    if (!Array.isArray(steps) || steps.length === 0) return 'No se encontró un camino óptimo.';
+    return steps.map((s, i) => `${i + 1}. ${s.expr} = <strong>${s.result}</strong>`).join('<br>');
+}
+
+export function showSolutionOverlay() {
+    const overlay = document.getElementById('solution-overlay');
+    if (!overlay) return Promise.resolve(); // Markup missing: never block progression.
+
+    return new Promise(resolve => {
+        dismissSolutionOverlay(); // Clean any previous countdown before starting.
+
+        const steps = Array.isArray(state.currentData?.steps) ? state.currentData.steps : [];
+        const target = state.currentData?.target;
+        const listEl = document.getElementById('solution-steps');
+        const subtitleEl = document.getElementById('solution-subtitle');
+
+        if (steps.length === 0) {
+            // The target was already one of the original numbers.
+            subtitleEl.innerText = `¡Uno de tus números ya era ${target} — sin operaciones!`;
+            listEl.innerHTML = '';
+        } else {
+            subtitleEl.innerText = `Así llegabas a ${target}:`;
+            listEl.innerHTML = steps.map(s => `<li>${s.expr} = <strong>${s.result}</strong></li>`).join('');
+        }
+
+        overlay.classList.remove('hidden');
+
+        const fillEl = document.getElementById('solution-countdown-fill');
+        const skipBtn = document.getElementById('solution-skip-btn');
+        let remaining = SOLUTION_READ_TIME;
+
+        const paintCountdown = () => {
+            const ratio = Math.max(remaining, 0) / SOLUTION_READ_TIME;
+            fillEl.style.width = (ratio * 100) + '%';
+            skipBtn.innerText = remaining > 0 ? `Siguiente ronda (${remaining} s)` : 'Continuar ▶';
+        };
+
+        const closeOverlay = () => {
+            if (solutionCountdownInterval) {
+                clearInterval(solutionCountdownInterval);
+                solutionCountdownInterval = null;
+            }
+            skipBtn.removeEventListener('click', closeOverlay);
+            overlay.classList.add('hidden');
+            resolve();
+        };
+
+        const tickCountdown = () => {
+            if (state.isPaused) return; // Freeze while paused, just like the round timer.
+            remaining -= 1;
+            paintCountdown();
+            if (remaining <= 0) closeOverlay();
+        };
+
+        skipBtn.addEventListener('click', closeOverlay);
+        paintCountdown();
+        solutionCountdownInterval = setInterval(tickCountdown, 1000);
+    });
 }
 
 export function startRoundTimer(seconds) {
@@ -246,7 +328,9 @@ export function removeCalculation() {
 
 export async function startGame() {
     stopRoundTimer();
+    dismissSolutionOverlay();
     state.roundOver = false;
+    state.solutionSteps = [];
     await resetScore();
 
     // Capture Practice Mode settings from UI
@@ -284,7 +368,10 @@ export async function startGame() {
             state.currentRoundType = "numbers"; // UPDATE STATE
             const data = await Apiservice.fetchStartNumbers();
             state.currentData = data;
-            state.bestPathHint = data.best_path ? data.best_path.join(' + ') : "No hint available";
+            state.solutionSteps = Array.isArray(data.steps) ? data.steps : [];
+            state.bestPathHint = state.solutionSteps.length
+                ? state.solutionSteps.map(s => `${s.expr} = ${s.result}`).join(' \u2192 ')
+                : "No hint available";
             
             renderer.setRoundInfo(
                 "Ronda " + state.currentRound + ": Números",
@@ -296,7 +383,7 @@ export async function startGame() {
             renderer.setTargetVisibility(targetNumberDiv, false);
             renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), true);            
             
-            renderer.showHint(state.bestPathHint);
+            renderer.showHint(buildSolutionHintHtml(state.solutionSteps));
 
             // FIX: Added isOriginal: true here
             currentNumbers = data.numbers.map((val, idx) => ({
@@ -433,7 +520,15 @@ export async function submitAnswer() {
         // Pass suggestions to the renderer if they exist
         renderer.showFeedback(feedbackMsg, state.score, scoreData.suggestions || []);
 
-        setTimeout(advanceToNextRound, 2500);
+        const isExactNumberHit = state.currentRoundType === "numbers" &&
+            state.currentData && finalValue === state.currentData.target;
+
+        if (isExactNumberHit && solutionStepsEnabled()) {
+            // Give the "¡Exacto!" a beat, then walk through how the target was reached.
+            setTimeout(() => showSolutionOverlay().then(advanceToNextRound), 700);
+        } else {
+            setTimeout(advanceToNextRound, 2500);
+        }
 
     } catch (e) {
         console.error(e);

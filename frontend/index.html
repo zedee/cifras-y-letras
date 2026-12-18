@@ -39,6 +39,14 @@
                     </label>
                 </div>
 
+                <!-- Show-solution-steps control (numbers rounds, exact hits only) -->
+                <div id="solution-control">
+                    <label for="show_solution_toggle" class="toggle-row">
+                        <input type="checkbox" id="show_solution_toggle" checked>
+                        <span>Mostrar pasos al acertar el objetivo</span>
+                    </label>
+                </div>
+
                 <button id="start-game-btn">Empezar / Reiniciar</button>
                 <button id="pause-btn">Pausa</button>
             </div>
@@ -103,6 +111,17 @@
                 </div>
             </div>
         </main>
+
+        <!-- End-of-round overlay: how to reach the target (10 s auto-advance) -->
+        <div id="solution-overlay" class="hidden">
+            <div id="solution-card">
+                <h2 id="solution-title">¡Objetivo alcanzado!</h2>
+                <p id="solution-subtitle">Así llegabas al objetivo:</p>
+                <ol id="solution-steps"></ol>
+                <div id="solution-countdown-bar"><div id="solution-countdown-fill"></div></div>
+                <button id="solution-skip-btn">Siguiente ronda (10 s)</button>
+            </div>
+        </div>
 
         <footer style="margin-top: 2rem; font-size: 0.7rem; color: #999;">
             Cifras y Letras - Solo Mode Engine
