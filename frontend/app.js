@@ -10,7 +10,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     await game.loadInitialScore();
     
     // Wire up buttons
-    renderer.elements.startBtn.addEventListener('click', game.startGame);
+    // Empezar/Reiniciar starts a NEW session (score reset + round 1); the
+    // between-rounds flow keeps accumulating points.
+    renderer.elements.startBtn.addEventListener('click', game.startNewGame);
     renderer.elements.actionBtn.addEventListener('click', game.submitAnswer);
     
     renderer.elements.pauseBtn.addEventListener('click', () => {

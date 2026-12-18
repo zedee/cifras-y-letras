@@ -601,12 +601,23 @@ async function handleFreeLettersSetup(consonants, vowelCount) {
     }
 }
 
+/** True new session: header's "Empezar / Reiniciar" button uses this. It is
+ *  the ONLY place that zeroes the points (and restarts from round 1), unlike
+ *  the between-rounds flow, which must keep the running total intact. */
+export async function startNewGame() {
+    await resetScore();      // sync backend + local state to 0
+    state.currentRound = 1;  // a fresh game always starts at round 1
+    return startGame();
+}
+
 export async function startGame() {
+    // NOTE: no score reset here on purpose. startGame() is also the
+    // between-rounds continuation path (advanceToNextRound), and wiping the
+    // points at every round transition is what made "Puntos" never grow.
     stopRoundTimer();
     dismissSolutionOverlay();
     state.roundOver = false;
     state.solutionSteps = [];
-    await resetScore();
 
     // Capture Practice Mode settings from UI
     state.practice_mode = document.getElementById('practice_mode_toggle').checked;
