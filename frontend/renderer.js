@@ -88,6 +88,55 @@ export function setTargetVisibility(targetDiv, isVisible) {
     targetDiv.classList.toggle('hidden', !isVisible);
 }
 
+/* ---- Target-number "slot machine" reveal ------------------------------
+   While the starting figures appear one by one, the target shows random
+   digits; when the last figure lands it settles onto the real value with a
+   small pop. Reduced-motion users skip straight to the settled state. */
+let targetFlickerTimer = null;
+
+function stopTargetFlicker() {
+    if (targetFlickerTimer !== null) {
+        clearInterval(targetFlickerTimer);
+        targetFlickerTimer = null;
+    }
+}
+
+function randomDigits(count) {
+    let out = '';
+    for (let i = 0; i < count; i++) {
+        const d = i === 0 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10);
+        out += String(d);
+    }
+    return out;
+}
+
+export function startTargetFlicker(targetDiv, target) {
+    stopTargetFlicker();
+    const valueEl = targetDiv.querySelector('.target-value');
+    if (!valueEl) return; // legacy markup without the spans: keep old behaviour
+    setTargetVisibility(targetDiv, true); // visible and spinning during the reveal
+    const digits = String(target).length;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        valueEl.textContent = String(target);
+        return;
+    }
+    targetFlickerTimer = setInterval(() => {
+        if (!valueEl.isConnected) { stopTargetFlicker(); return; }
+        valueEl.textContent = randomDigits(digits);
+    }, 90);
+}
+
+export function settleTarget(targetDiv, target) {
+    stopTargetFlicker();
+    const valueEl = targetDiv.querySelector('.target-value');
+    if (!valueEl) return;
+    valueEl.textContent = String(target);
+    // Restart the pop animation even if it is still applied from a previous round.
+    valueEl.classList.remove('settled');
+    void valueEl.offsetWidth; // force reflow so the CSS animation replays
+    valueEl.classList.add('settled');
+}
+
 export async function animateNumbers(numbers, delay) {
     elements.originalRow.innerHTML = "";
     elements.calculatedRow.innerHTML = "";

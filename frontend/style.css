@@ -1132,3 +1132,19 @@ button:not(:disabled):active { transform: translateY(1px); }
 
 /* Used/consumed states stay flat (no gradient cap) */
 .chip.used, .letter-chip.dimmed { background-image: none; }
+
+/* Target reveal: the number "settles" with a soft pop when the digits lock in */
+@keyframes target-pop {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.22); }
+    100% { transform: scale(1); }
+}
+
+.target-value.settled { animation: target-pop 0.4s ease; }
+
+/* Palette switcher now lives above the footer (secondary, non-game control) */
+#palette-control {
+    display: flex;
+    justify-content: center;
+    margin: 0.8rem 0 1rem;
+}

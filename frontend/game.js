@@ -446,7 +446,8 @@ async function playNumbersRound(data, roundLabel) {
                           "Usa los botones para realizar cálculos.");
 
     const targetNumberDiv = renderer.createTargetNumber(data.target);
-    renderer.setTargetVisibility(targetNumberDiv, false);
+    // The target is visible but spinning random digits while the figures appear.
+    renderer.startTargetFlicker(targetNumberDiv, data.target);
     renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), true);
 
     currentNumbers = data.numbers.map((val, idx) => ({
@@ -457,7 +458,7 @@ async function playNumbersRound(data, roundLabel) {
     }));
 
     await renderer.animateNumbers(currentNumbers, numberShowDelay);
-    renderer.setTargetVisibility(targetNumberDiv, true);
+    renderer.settleTarget(targetNumberDiv, data.target); // lock in + pop
     if (freeModeEnabled()) attachFreeBackButton();
 
     // No clock in Free Mode; practice/normal honour the toggle (a practice

@@ -31,18 +31,6 @@
                     </div>
                 </div>
 
-                <!-- Palette theme switcher: flips data-theme on <html> (see style.css) -->
-                <div id="palette-control">
-                    <div class="settings-desc">
-                        <label for="palette_select">Paleta de colores:</label>
-                        <select id="palette_select" class="round-type-select">
-                            <option value="">Cálido &amp; Atardecer (predeterminada)</option>
-                            <option value="atardecer">Atardecer</option>
-                            <option value="bosque">Bosque</option>
-                        </select>
-                    </div>
-                </div>
-
                 <!-- Free Mode (Modo Libre): custom picks, no timer -->
                 <div id="free-mode-settings">
                     <label for="free_mode_toggle" class="toggle-row">
@@ -155,6 +143,18 @@
                     <button id="solution-pause-btn" type="button">⏸ Pausa</button>
                     <button id="solution-skip-btn">Siguiente ronda (10 s)</button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Secondary (non-game) control: palette theme, kept away from the header -->
+        <div id="palette-control">
+            <div class="settings-desc">
+                <label for="palette_select">Paleta de colores:</label>
+                <select id="palette_select" class="round-type-select">
+                    <option value="">Cálido &amp; Atardecer (predeterminada)</option>
+                    <option value="atardecer">Atardecer</option>
+                    <option value="bosque">Bosque</option>
+                </select>
             </div>
         </div>
 
