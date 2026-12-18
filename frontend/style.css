@@ -425,10 +425,16 @@ footer {
 .feedback-wrap {
     font-size: 2rem;
     padding: 0.6rem 1.5rem;
-    line-height: 1;
-    align-items: center;
-    text-align: center;
+    line-height: 1;    
+    text-align: center;    
     padding: 20px;
+}
+
+.centered-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;    
+    align-items: center;
 }
 
 /* === 11. Utilities & former inline-style replacements === */
