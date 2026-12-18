@@ -362,25 +362,25 @@ elements.userInput?.addEventListener('input', (e) => {
     }
 });
 
+// Any letter written while an accent choice is pending ends it. Listens for
+// 'input' (fires only on real changes), so tapping into the field to type does
+// NOT dismiss it by accident — the picker survives until a character lands.
+elements.userInput?.addEventListener('input', () => closeAccentPicker());
+
 // ---------------------------------------------------------------------------
 // Accent picker for tapped vowels (touch devices lack an accent long-press).
-// One picker at a time; it upgrades the trailing letter only if that letter is
-// still the one just tapped, so a late pick never clobbers newer keystrokes.
+// One picker at a time. It stays put on purpose — no timeout, no dismiss on
+// tapping away — and is closed only by: picking the accent, pressing ✕,
+// typing another letter, or tapping any other tile. It upgrades the trailing
+// letter only if that is still the one just tapped.
 // ---------------------------------------------------------------------------
 
 const ACCENTED_FORMS = { A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú' };
 
 let accentPickerEl = null;
-let accentPickerTimer = null;
-let accentPickerOutsideHandler = null;
 
 export function closeAccentPicker() {
     if (accentPickerEl) { accentPickerEl.remove(); accentPickerEl = null; }
-    if (accentPickerTimer) { clearTimeout(accentPickerTimer); accentPickerTimer = null; }
-    if (accentPickerOutsideHandler) {
-        document.removeEventListener('pointerdown', accentPickerOutsideHandler);
-        accentPickerOutsideHandler = null;
-    }
 }
 
 export function showAccentPicker(baseChar) {
@@ -418,14 +418,32 @@ export function showAccentPicker(baseChar) {
     document.body.appendChild(picker);
     accentPickerEl = picker;
 
-    // CSS positions the picker at the side edge (vertically centred) so it
-    // never covers the pool or the field while the player keeps typing.
+    // Dock the picker just left of the answer field so it sits beside where
+    // the player types. If there is no room (very narrow viewports), fall
+    // back to floating above the controls bar.
+    const group = elements.controlsContainer?.querySelector('.input-group');
+    let placed = false;
+    if (group) {
+        const r = group.getBoundingClientRect();
+        const left = Math.round(r.left - picker.offsetWidth - 10);
+        if (left >= 4) {
+            const top = Math.round(r.top + r.height / 2 - picker.offsetHeight / 2);
+            picker.style.left = `${left}px`;
+            picker.style.top = `${Math.max(8, Math.min(window.innerHeight - picker.offsetHeight - 8, top))}px`;
+            placed = true;
+        }
+    }
+    if (!placed) {
+        const topHint = group ? Math.round(group.getBoundingClientRect().top - picker.offsetHeight - 12)
+                              : Math.round(window.innerHeight * 0.35);
+        // margin-based centring so the pop animation's transform can't fight it
+        picker.style.left = '50%';
+        picker.style.marginLeft = `-${Math.round(picker.offsetWidth / 2)}px`;
+        picker.style.top = `${Math.max(8, topHint)}px`;
+    }
 
-    accentPickerTimer = setTimeout(closeAccentPicker, 4000);
-    accentPickerOutsideHandler = (e) => {
-        if (!picker.contains(e.target)) closeAccentPicker();
-    };
-    document.addEventListener('pointerdown', accentPickerOutsideHandler);
+    // No timeout / tap-away dismissal on purpose: the picker waits until the
+    // player acts again (see the input listener below and tile taps).
 }
 
 function applyAccentToLastLetter(baseChar, accentChar) {

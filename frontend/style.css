@@ -78,6 +78,11 @@
     :root { --chip-size: 24px; }
 }
 
+/* === 1b. Generic tags === */
+h3 {
+    font-size: 1.3rem;
+}
+
 /* === 2. Base layout === */
 body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -443,15 +448,10 @@ footer {
 
 .input-rejected { animation: input-reject-shake 0.18s ease; }
 
-/* === Accent picker (tapped vowels, touch devices) ===
-   Side-docked (right edge, vertically centred) so it never covers the pool
-   or the answer field. Dismisses on pick, tap-outside, timeout, or when the
-   player selects any other letter. */
+/* JS places it (measured against the input group): left of the field when
+   there is room, otherwise above the controls. */
 .accent-picker {
     position: fixed;
-    top: 50%;
-    right: calc(8px + env(safe-area-inset-right, 0px));
-    transform: translateY(-50%);
     z-index: 1200;
     display: flex;
     flex-direction: column;   /* compact vertical stack for narrow phones */
@@ -466,8 +466,8 @@ footer {
 }
 
 @keyframes accent-picker-pop {
-    from { opacity: 0; transform: translateY(-50%) translateX(14px); }
-    to   { opacity: 1; transform: translateY(-50%) translateX(0); }
+    from { opacity: 0; transform: scale(0.9); }
+    to   { opacity: 1; transform: scale(1); }
 }
 
 .accent-picker-hint { font-size: 0.72rem; white-space: nowrap; opacity: 0.9; }
@@ -484,7 +484,7 @@ footer {
     cursor: pointer;
 }
 
-.accent-picker-close:hover { opacity: 1; }
+.accent-picker-close:hover { background-color: rgba(0, 0, 0, 0.3); opacity: 1; }
 
 .accent-pick-btn {
     font-size: 1.1rem;
@@ -496,6 +496,13 @@ footer {
     color: var(--color-primary-dark);
     cursor: pointer;
     touch-action: manipulation;
+}
+
+/* Invert on hover — the global `button:hover` rule below would otherwise
+   swallow these buttons into the picker's own primary background. */
+.accent-pick-btn:hover {
+    background-color: var(--color-primary-dark);
+    color: var(--color-white);
 }
 
 .accent-pick-btn:active { transform: scale(0.95); }
