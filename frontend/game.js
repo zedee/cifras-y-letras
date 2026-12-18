@@ -13,7 +13,6 @@ export const state = {
     isLoading: false,
     isPaused: false,
     currentData: null,
-    bestPathHint: "",
     solutionSteps: [],
     free_mode: false,           // live DOM read is authoritative (freeModeEnabled())
     free_preferred: null,      // 'numbers' | 'letters' | 'alternate'
@@ -66,11 +65,6 @@ export function dismissSolutionOverlay() {
     }
     const overlay = document.getElementById('solution-overlay');
     if (overlay) overlay.classList.add('hidden');
-}
-
-function buildSolutionHintHtml(steps) {
-    if (!Array.isArray(steps) || steps.length === 0) return 'No se encontró un camino óptimo.';
-    return steps.map((s, i) => `${i + 1}. ${s.expr} = <strong>${s.result}</strong>`).join('<br>');
 }
 
 export function showSolutionOverlay(wasExact = false) {
@@ -377,9 +371,6 @@ async function playNumbersRound(data, roundLabel) {
     state.currentRoundType = "numbers"; // UPDATE STATE
     state.currentData = data;
     state.solutionSteps = Array.isArray(data.steps) ? data.steps : [];
-    state.bestPathHint = state.solutionSteps.length
-        ? state.solutionSteps.map(s => `${s.expr} = ${s.result}`).join(' → ')
-        : "No hint available";
 
     renderer.setRoundInfo(roundLabel, "Logra el número objetivo con las cifras dadas.",
                           "Usa los botones para realizar cálculos.");
@@ -387,7 +378,6 @@ async function playNumbersRound(data, roundLabel) {
     const targetNumberDiv = renderer.createTargetNumber(data.target);
     renderer.setTargetVisibility(targetNumberDiv, false);
     renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), true);
-    renderer.showHint(buildSolutionHintHtml(state.solutionSteps));
 
     currentNumbers = data.numbers.map((val, idx) => ({
         value: val,

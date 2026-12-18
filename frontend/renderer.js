@@ -80,22 +80,6 @@ export function setTargetVisibility(targetDiv, isVisible) {
     targetDiv.classList.toggle('hidden', !isVisible);
 }
 
-export function showHint(hintText) {
-    const hintBtn = document.createElement('button');
-    hintBtn.className = 'hint-toggle-btn';
-    hintBtn.innerText = "Mostrar Solución Óptima";
-
-    const hintArea = document.createElement('div');
-    hintArea.id = 'best-path-hint';
-    hintArea.className = 'hidden'; // revealed via class toggle, not inline display
-    hintArea.innerHTML = `<strong>Mejor camino:</strong> ${hintText}`;
-
-    elements.contentArea.appendChild(hintBtn);
-    elements.contentArea.appendChild(hintArea);
-
-    hintBtn.onclick = () => hintArea.classList.toggle('hidden');
-}
-
 export async function animateNumbers(numbers, delay) {
     elements.originalRow.innerHTML = "";
     elements.calculatedRow.innerHTML = "";

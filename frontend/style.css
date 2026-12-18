@@ -346,22 +346,6 @@ footer {
     width: 100%;
 }
 
-/* Mid-round "Mostrar Solución Óptima" toggle (see renderer.showHint) */
-.hint-toggle-btn {
-    margin-top: 10px;
-    background-color: var(--color-grey);
-    font-size: 0.8rem;
-    cursor: pointer;
-}
-
-#best-path-hint {
-    margin-top: 10px;
-    padding: 10px;
-    background: var(--surface-muted);
-    border-radius: 8px;
-    font-size: 0.9rem;
-}
-
 /* === 9. Letter round === */
 .letter-chip {
     font-size: 2.5rem;
