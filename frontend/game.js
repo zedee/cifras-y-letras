@@ -14,7 +14,10 @@ export const state = {
     isPaused: false,
     currentData: null,
     bestPathHint: "",
-    solutionSteps: [] 
+    solutionSteps: [],
+    free_mode: false,           // live DOM read is authoritative (freeModeEnabled())
+    free_preferred: null,      // 'numbers' | 'letters' | 'alternate'
+    free_last_category: null   // last round played in the free loop
 };
 
 // Number Round Interaction State
@@ -229,6 +232,11 @@ function advanceToNextRound() {
         renderer.setInput("", false, "", "default");
     }
 
+    if (freeModeEnabled()) {
+        startFreeSetup(); // Same category as the round just played ('alternate' flips it)
+        return;
+    }
+
     if (state.practice_mode) {
         state.currentRound++;
         renderer.setRoundInfo("Ronda " + state.currentRound, "Cargando...", "");
@@ -350,6 +358,128 @@ export function removeCalculation() {
     renderer.renderChips(currentNumbers, null, null, true); // Force rebuild because list changed
 }
 
+// ---------------------------------------------------------------------------
+// Shared round renderers (used by normal/practice AND Modo Libre flows)
+// ---------------------------------------------------------------------------
+async function playNumbersRound(data, roundLabel) {
+    state.currentRoundType = "numbers"; // UPDATE STATE
+    state.currentData = data;
+    state.solutionSteps = Array.isArray(data.steps) ? data.steps : [];
+    state.bestPathHint = state.solutionSteps.length
+        ? state.solutionSteps.map(s => `${s.expr} = ${s.result}`).join(' → ')
+        : "No hint available";
+
+    renderer.setRoundInfo(roundLabel, "Logra el número objetivo con las cifras dadas.",
+                          "Usa los botones para realizar cálculos.");
+
+    const targetNumberDiv = renderer.createTargetNumber(data.target);
+    renderer.setTargetVisibility(targetNumberDiv, false);
+    renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), true);
+    renderer.showHint(buildSolutionHintHtml(state.solutionSteps));
+
+    currentNumbers = data.numbers.map((val, idx) => ({
+        value: val,
+        id: `n-${idx}`,
+        isUsed: false,
+        isOriginal: true
+    }));
+
+    await renderer.animateNumbers(currentNumbers, numberShowDelay);
+    renderer.setTargetVisibility(targetNumberDiv, true);
+
+    // No clock in Free Mode or Practice Mode; normal mode honours the toggle.
+    if (!state.practice_mode && !freeModeEnabled() && timersEnabled()) {
+        startRoundTimer(ROUND_TIME_LIMITS.numbers);
+    } else {
+        stopRoundTimer();
+    }
+}
+
+async function playLetterRound(data, roundLabel) {
+    state.currentRoundType = "letters"; // UPDATE STATE
+    state.currentData = data;
+    renderer.clearContent();
+    renderer.setRoundInfo(roundLabel, "Forma la palabra más larga con estas letras.",
+                          "Escribe la palabra más larga que puedas formar.");
+    renderer.renderLetters(data.letters);
+    renderer.setInteractionUIVisibility(false);
+
+    // Real-time dimming of unused letters (listener attached only once)
+    const inputEl = document.getElementById('user-input');
+    if (inputEl && !inputEl.dataset.dimAttached) {
+        inputEl.addEventListener('input', (e) => {
+            renderer.dimLetters(e.target.value);
+        });
+        inputEl.dataset.dimAttached = '1';
+    }
+
+    if (!state.practice_mode && !freeModeEnabled() && timersEnabled()) {
+        startRoundTimer(ROUND_TIME_LIMITS.letters);
+    } else {
+        stopRoundTimer();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Modo Libre — user-chosen numbers/consonants, no timer, looped setups
+// ---------------------------------------------------------------------------
+function freeModeEnabled() {
+    const el = document.getElementById('free_mode_toggle');
+    return !el || el.checked;
+}
+
+window.onFreeCategoryPicked = (category) => {
+    state.free_preferred = category; // "numbers" | "letters" | "alternate"
+    startFreeSetup();
+};
+
+function nextFreeCategory() {
+    if (state.free_preferred === "alternate") {
+        return state.free_last_category === "letters" ? "numbers" : "letters";
+    }
+    return state.free_preferred || "numbers";
+}
+
+export function startFreeSetup(forcedCategory = null, errorMessage = "") {
+    const category = forcedCategory || nextFreeCategory();
+    renderer.clearContent();
+    if (category === "numbers") {
+        renderer.setRoundInfo("Modo Libre: Números", "Elige tus seis cifras y el número objetivo.",
+                              "Sin reloj — tómate tu tiempo.");
+        renderer.showNumberSelectionScreen({ onConfirm: handleFreeNumbersSetup, error: errorMessage });
+    } else {
+        renderer.setRoundInfo("Modo Libre: Letras", "Escribe tus consonantes y elige las vocales.",
+                              "Sin reloj — tómate tu tiempo.");
+        renderer.showLetterSelectionScreen({ onConfirm: handleFreeLettersSetup, error: errorMessage });
+    }
+}
+
+async function handleFreeNumbersSetup(numbers, target) {
+    renderer.setLoading(true, "Calculando la mejor solución...");
+    try {
+        const data = await Apiservice.fetchFreeStartNumbers(numbers, target);
+        state.free_last_category = "numbers";
+        await playNumbersRound(data, "Modo Libre: Números — objetivo " + data.target);
+    } catch (e) {
+        console.error(e);
+        renderer.setLoading(false);
+        startFreeSetup("numbers", e.message || "Revisa la selección e inténtalo de nuevo.");
+    }
+}
+
+async function handleFreeLettersSetup(consonants, vowelCount) {
+    renderer.setLoading(true, "Preparando letras...");
+    try {
+        const data = await Apiservice.fetchFreeLetters(consonants, vowelCount);
+        state.free_last_category = "letters";
+        await playLetterRound(data, "Modo Libre: Letras");
+    } catch (e) {
+        console.error(e);
+        renderer.setLoading(false);
+        startFreeSetup("letters", e.message || "Revisa la selección e inténtalo de nuevo.");
+    }
+}
+
 export async function startGame() {
     stopRoundTimer();
     dismissSolutionOverlay();
@@ -365,6 +495,22 @@ export async function startGame() {
         state.currentRound = 1;
         state.timer = 40;
         state.isPaused = false; 
+    }
+
+    // --- Modo Libre: custom picks, no timer, looped setup screens ---
+    if (freeModeEnabled()) {
+        renderer.clearContent();
+        renderer.setInteractionUIVisibility(false);
+        state.currentData = null;
+        calculationHistory = [];
+        selectedA = null;
+        selectedB = null;
+        selectedOp = null;
+        renderer.setRoundInfo("Modo Libre",
+                              "Elige tus cifras o letras, como en el programa.",
+                              "Sin reloj: repite las rondas que quieras mientras ves la TV.");
+        renderer.showFreeCategoryChooser();
+        return;
     }
 
     renderer.setLoading(true, "Cargando...");
@@ -389,43 +535,8 @@ export async function startGame() {
         }
 
         if (nextRoundType === "numbers") {
-            state.currentRoundType = "numbers"; // UPDATE STATE
             const data = await Apiservice.fetchStartNumbers();
-            state.currentData = data;
-            state.solutionSteps = Array.isArray(data.steps) ? data.steps : [];
-            state.bestPathHint = state.solutionSteps.length
-                ? state.solutionSteps.map(s => `${s.expr} = ${s.result}`).join(' \u2192 ')
-                : "No hint available";
-            
-            renderer.setRoundInfo(
-                "Ronda " + state.currentRound + ": Números",
-                "Logra el número objetivo con las cifras dadas.",
-                "Usa los botones para realizar cálculos."
-            );
-            
-            const targetNumberDiv = renderer.createTargetNumber(data.target);
-            renderer.setTargetVisibility(targetNumberDiv, false);
-            renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), true);            
-            
-            renderer.showHint(buildSolutionHintHtml(state.solutionSteps));
-
-            // FIX: Added isOriginal: true here
-            currentNumbers = data.numbers.map((val, idx) => ({
-                value: val,
-                id: `n-${idx}`,
-                isUsed: false,
-                isOriginal: true
-            }));
-            
-            await renderer.animateNumbers(currentNumbers, numberShowDelay);
-
-            renderer.setTargetVisibility(targetNumberDiv, true);
-            
-            if (!state.practice_mode && timersEnabled()) {
-                startRoundTimer(ROUND_TIME_LIMITS.numbers);
-            } else {
-                stopRoundTimer();
-            }
+            await playNumbersRound(data, "Ronda " + state.currentRound + ": Números");
 
         } else {
             state.currentRoundType = "letters"; // UPDATE STATE
@@ -458,32 +569,12 @@ window.onVowelSelected = async (vowelCount) => {
     renderer.setRoundInfo(
         "Ronda " + state.currentRound + ": Letras",
         "Forma la palabra más larga con estas letras.",
-        "Escribe la palabra más larga que puedas formar."
+        "Elige el número de vocales antes de empezar."
     );
-    
+
     try {
         const data = await Apiservice.fetchStartLetters(vowelCount);
-        state.currentData = data;
-        
-        // NEW: Use renderLetters instead of setContentText
-        renderer.renderLetters(data.letters);
-        renderer.setInteractionUIVisibility(false);
-
-        // Real-time dimming of unused letters (listener attached only once)
-        const inputEl = document.getElementById('user-input');
-        if (inputEl && !inputEl.dataset.dimAttached) {
-            inputEl.addEventListener('input', (e) => {
-                renderer.dimLetters(e.target.value);
-            });
-            inputEl.dataset.dimAttached = '1';
-        }
-
-        if (!state.practice_mode && timersEnabled()) {
-            startRoundTimer(ROUND_TIME_LIMITS.letters);
-        } else {
-            stopRoundTimer();
-        }
-
+        await playLetterRound(data, "Ronda " + state.currentRound + ": Letras");
     } catch (e) {
         console.error(e);
         renderer.setLoading(false, "Error al generar letras. Reintenta.");

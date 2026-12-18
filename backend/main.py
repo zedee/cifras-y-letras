@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -63,6 +63,83 @@ def start_letters(vowel_count: int = 3):
     return {
         "letters": letters
     }
+
+# --- FREE MODE ("Modo Libre") -------------------------------------------------
+# User-chosen numbers/target and consonants instead of random generation.
+# Same response shape as the random endpoints, flagged with "custom": true.
+
+FREE_NUMBER_POOL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 50, 75, 100]
+FREE_VOWEL_OPTIONS = ["A", "E", "I", "O", "U"]
+
+
+def _is_int(value) -> bool:
+    """True for real ints only (bools are rejected: isinstance(True, int))."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+@app.post("/free-start-numbers")
+def free_start_numbers(data: dict):
+    numbers = data.get("numbers")
+    target = data.get("target")
+
+    if not isinstance(numbers, list) or len(numbers) != 6:
+        raise HTTPException(status_code=422, detail="Selecciona exactamente 6 números.")
+    for n in numbers:
+        if not _is_int(n) or n not in FREE_NUMBER_POOL:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Número no permitido: {n}. Usa solo los de la paleta del Modo Libre."
+            )
+    if not _is_int(target) or not (1 <= target <= 999):
+        raise HTTPException(status_code=422, detail="El objetivo debe ser un entero entre 1 y 999.")
+
+    best_val, steps = num_engine.solve_with_steps(numbers, target)
+    return {
+        "numbers": numbers,
+        "target": target,
+        "best_val": best_val,
+        "best_path": [num_engine.legacy_step_string(s) for s in steps],
+        "steps": steps,
+        "solvable_exact": best_val == target,
+        "custom": True
+    }
+
+
+@app.post("/free-start-letters")
+def free_start_letters(data: dict):
+    consonants = data.get("consonants", "")
+    vowel_count = data.get("vowel_count")
+
+    if isinstance(consonants, list):
+        chars = [str(c) for c in consonants]
+    elif isinstance(consonants, str):
+        chars = [c.upper() for c in consonants if not c.isspace()]
+    else:
+        raise HTTPException(status_code=422, detail="Las consonantes no son válidas.")
+
+    # Reject non-letters AND any vowel slipped into the consonant list.
+    bad = sorted({c for c in chars
+                  if not (("A" <= c <= "Z") or c == "Ñ") or c in FREE_VOWEL_OPTIONS})
+    if bad:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Carácter no permitido: {' '.join(bad)}. Solo letras (A-Z y Ñ), sin vocales."
+        )
+
+    if vowel_count not in (3, 4, 5, 6):
+        raise HTTPException(status_code=422, detail="Elige entre 3 y 6 vocales.")
+
+    needed = 10 - vowel_count
+    if len(chars) != needed:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Necesitas exactamente {needed} consonantes para {vowel_count} vocales (escribiste {len(chars)})."
+        )
+
+    selected_vowels = let_engine.pick_vowels(vowel_count)
+    letters = chars + selected_vowels
+    random.shuffle(letters)
+    return {"letters": letters, "custom": True}
 
 @app.post("/submit-numbers")
 def submit_numbers(data: dict):

@@ -307,3 +307,133 @@ export function showVowelSelection() {
         };
     });
 }
+
+// ---------------------------------------------------------------------------
+// Modo Libre setup screens (user-chosen numbers / consonants)
+// ---------------------------------------------------------------------------
+export const FREE_NUMBER_POOL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 50, 75, 100];
+
+function renderFreeError(container, error) {
+    // Set via textContent so API details can never inject markup.
+    if (!error) return;
+    const el = document.createElement('p');
+    el.className = 'free-error';
+    el.textContent = error;
+    container.insertBefore(el, container.children[1] || null);
+}
+
+export function showFreeCategoryChooser() {
+    elements.contentArea.innerHTML = `
+        <div class="free-setup">
+            <h3>¿Qué quieres practicar?</h3>
+            <p class="free-setup-sub">Tú eliges las cifras o letras — sin reloj y en bucle.</p>
+            <div class="free-choice-row">
+                <button class="free-choice-btn" data-cat="numbers">🔢 Números</button>
+                <button class="free-choice-btn" data-cat="letters">🔤 Letras</button>
+                <button class="free-choice-btn" data-cat="alternate">⇄ Alternar</button>
+            </div>
+        </div>
+    `;
+    elements.contentArea.querySelectorAll('.free-choice-btn').forEach(btn => {
+        btn.onclick = () => window.onFreeCategoryPicked && window.onFreeCategoryPicked(btn.dataset.cat);
+    });
+}
+
+export function showNumberSelectionScreen({ onConfirm, error = "" } = {}) {
+    const selection = [];
+    elements.contentArea.innerHTML = `
+        <div class="free-setup">
+            <h3>Elige tus 6 cifras</h3>
+            <p class="free-setup-sub">Pulsa para añadir una cifra (se permiten repeticiones, como en el programa).</p>
+            <div id="free-pool" class="free-pool"></div>
+            <div id="free-selection" class="free-selection"></div>
+            <div id="free-counter" class="free-counter">0 / 6 seleccionadas</div>
+            <div class="free-target-row">
+                <input type="number" id="free-target-input" min="1" max="999" step="1" placeholder="Objetivo (p. ej. 748)">
+                <button id="free-numbers-play" disabled>Jugar</button>
+            </div>
+        </div>
+    `;
+
+    renderFreeError(elements.contentArea.querySelector('.free-setup'), error);
+
+    const poolEl = document.getElementById('free-pool');
+    const selEl = document.getElementById('free-selection');
+    const counterEl = document.getElementById('free-counter');
+    const targetInput = document.getElementById('free-target-input');
+    const playBtn = document.getElementById('free-numbers-play');
+
+    const refresh = () => {
+        counterEl.innerText = `${selection.length} / 6 seleccionadas`;
+        selEl.innerHTML = selection
+            .map((v, i) => `<button class="free-token" data-idx="${i}" title="Quitar">${v} ×</button>`)
+            .join('');
+        selEl.querySelectorAll('.free-token').forEach(tok => {
+            tok.onclick = () => { selection.splice(Number(tok.dataset.idx), 1); refresh(); };
+        });
+        const t = Number(targetInput.value);
+        playBtn.disabled = !(selection.length === 6 && Number.isInteger(t) && t >= 1 && t <= 999);
+    };
+
+    FREE_NUMBER_POOL.forEach(value => {
+        const chip = document.createElement('div');
+        chip.className = 'free-chip';
+        chip.innerText = value;
+        chip.onclick = () => { if (selection.length < 6) { selection.push(value); refresh(); } };
+        poolEl.appendChild(chip);
+    });
+
+    targetInput.addEventListener('input', refresh);
+    playBtn.onclick = () => {
+        if (!playBtn.disabled && onConfirm) onConfirm(selection.slice(), Number(targetInput.value));
+    };
+    refresh();
+}
+
+export function showLetterSelectionScreen({ onConfirm, error = "" } = {}) {
+    elements.contentArea.innerHTML = `
+        <div class="free-setup">
+            <h3>Tus consonantes</h3>
+            <p class="free-setup-sub">Como en el programa: 10 letras en total. Escribe las consonantes y pulsa cuántas vocales quieres.</p>
+            <input type="text" id="free-consonants-input" placeholder="p. ej. BCDFGLMNPR" maxlength="24" autocomplete="off">
+            <div class="free-vowel-row">
+                <span>Vocales:</span>
+                <button class="vowel-btn free-choice-btn" data-count="3">3</button>
+                <button class="vowel-btn free-choice-btn" data-count="4">4</button>
+                <button class="vowel-btn free-choice-btn" data-count="5">5</button>
+                <button class="vowel-btn free-choice-btn" data-count="6">6</button>
+            </div>
+            <p id="free-letters-hint" class="free-counter"></p>
+        </div>
+    `;
+
+    renderFreeError(elements.contentArea.querySelector('.free-setup'), error);
+
+    const input = document.getElementById('free-consonants-input');
+    const hint = document.getElementById('free-letters-hint');
+
+    const cleanConsonants = () => (input.value || '').toUpperCase().replace(/\s+/g, '');
+    const updateHint = () => {
+        const n = [...cleanConsonants()].length;
+        hint.innerText = `Consonantes escritas: ${n} — necesitarás 7 con 3 vocales, 6 con 4, 5 con 5 o 4 con 6.`;
+    };
+
+    elements.contentArea.querySelectorAll('.vowel-btn').forEach(btn => {
+        btn.onclick = () => {
+            const count = parseInt(btn.dataset.count);
+            const consonants = cleanConsonants();
+            const needed = 10 - count;
+            const allValid = [...consonants].every(c => /^[A-ZÑ]$/.test(c) && !"AEIOU".includes(c));
+            if (!allValid) { hint.innerText = "Solo letras (A-Z y Ñ), sin vocales."; return; }
+            if (consonants.length !== needed) {
+                hint.innerText = `Necesitas exactamente ${needed} consonantes para ${count} vocales (escribiste ${consonants.length}).`;
+                return;
+            }
+            if (onConfirm) onConfirm(consonants, count);
+        };
+    });
+
+    input.addEventListener('input', updateHint);
+    updateHint();
+    input.focus();
+}

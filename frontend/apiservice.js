@@ -67,5 +67,41 @@ export const Apiservice = {
             console.error("Error resetting score:", e);
             throw e;
         }
+    },
+
+    // Shared POST helper that surfaces FastAPI validation details as Errors.
+    async _postJson(url, body) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        if (!response.ok) {
+            let detail = `HTTP ${response.status}`;
+            try {
+                const j = await response.json();
+                if (j && j.detail) detail = j.detail;
+            } catch (_) { /* keep the generic message */ }
+            throw new Error(detail);
+        }
+        return await response.json();
+    },
+
+    async fetchFreeStartNumbers(numbers, target) {
+        try {
+            return await this._postJson(`${API_BASE}/free-start-numbers`, { numbers, target });
+        } catch (e) {
+            console.error("Error starting free numbers round:", e);
+            throw e;
+        }
+    },
+
+    async fetchFreeLetters(consonants, vowelCount) {
+        try {
+            return await this._postJson(`${API_BASE}/free-start-letters`, { consonants, vowel_count: vowelCount });
+        } catch (e) {
+            console.error("Error starting free letters round:", e);
+            throw e;
+        }
     }
 };

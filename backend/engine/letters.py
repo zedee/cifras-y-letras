@@ -41,19 +41,27 @@ class LetterEngine:
                 self._verb_resolver = None
         return self._verb_resolver
 
+    # Vowel weights based on provided Spanish frequency percentages:
+    # A(12.53), E(13.68), I(6.25), O(8.68), U(3.93)
+    VOWEL_OPTIONS = ['A', 'E', 'I', 'O', 'U']
+    VOWEL_WEIGHTS = [12.53, 13.68, 6.25, 8.68, 3.93]
+
+    def pick_vowels(self, count: int) -> List[str]:
+        """Randomly draw `count` vowels using the Spanish frequency weights.
+
+        Public so Free Mode (user-chosen consonants) can reuse the exact same
+        vowel distribution instead of duplicating it in the API layer.
+        """
+        return random.choices(self.VOWEL_OPTIONS, weights=self.VOWEL_WEIGHTS, k=count)
+
     def generate_letters(self, vowel_count: int) -> List[str]:
         """
         Generates a set of letters based on the number of vowels requested 
         using weighted distribution for Spanish frequency.
         The total number of letters (vowels + consonants) will always be 10.
         """
-        # Vowel weights based on provided Spanish frequency percentages:
-        # A(12.53), E(13.68), I(6.25), O(8.68), U(3.93)
-        vowel_options = ['A', 'E', 'I', 'O', 'U']
-        vowel_weights = [12.53, 13.68, 6.25, 8.68, 3.93]
-
-        # Selection of vowels based on weights
-        selected_vowels = random.choices(vowel_options, weights=vowel_weights, k=vowel_count)
+        # Selection of vowels using the weighted distribution (see pick_vowels)
+        selected_vowels = self.pick_vowels(vowel_count)
         
         # Define consonant weights (high, medium, low frequency)
         consonant_data = [

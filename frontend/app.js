@@ -25,6 +25,20 @@ window.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // Modo Libre and Practice Mode are mutually exclusive.
+    const freeToggle = document.getElementById('free_mode_toggle');
+    const practiceToggle = document.getElementById('practice_mode_toggle');
+    if (freeToggle) {
+        freeToggle.addEventListener('change', () => {
+            if (freeToggle.checked && practiceToggle) practiceToggle.checked = false;
+        });
+    }
+    if (practiceToggle) {
+        practiceToggle.addEventListener('change', () => {
+            if (practiceToggle.checked && freeToggle) freeToggle.checked = false;
+        });
+    }
+
     renderer.elements.addCalcBtn.addEventListener('click', game.addCalculation);
     renderer.elements.removeCalcBtn.addEventListener('click', game.removeCalculation);
 

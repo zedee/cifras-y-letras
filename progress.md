@@ -31,6 +31,12 @@
     - [x] Practice mode toggle (disables timers and round limits).
     - [x] Round type selection (Numbers only, Letters only, Mixed).
 
+- [x] **Milestone 4.2: Modo Libre (Free Mode)**
+    - [x] Toggle + mutually exclusive with Practice Mode.
+    - [x] Numbers: pick any 6 from the full palette (1-10, 25, 50, 75, 100) + custom target (1-999).
+    - [x] Letters: type your own consonants + vowel count (always 10 letters total).
+    - [x] No timer; endless loop of setups; solution-steps overlay still available.
+
 ## Phase 3: Advanced Rounds & Scoring
 - [] **Milestone 5: Duel & Endgame Engines**
     - [] Duel types (Classic, One within the other, Spelling, Mental Arithmetic)
