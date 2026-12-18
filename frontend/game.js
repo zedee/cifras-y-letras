@@ -148,7 +148,7 @@ export function showSolutionOverlay(wasExact = false) {
             listEl.innerHTML = stepHtml;
         } else {
             titleEl.innerText = 'La solución óptima era:';
-            subtitleEl.innerText = `Así se alcanza el objetivo ${target}:`;
+            subtitleEl.innerText = `Se podía obtener el número ${target} de esta manera:`;
             listEl.innerHTML = stepHtml;
         }
 
