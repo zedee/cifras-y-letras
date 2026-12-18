@@ -80,10 +80,10 @@
 
             <!-- Numeric seconds + horizontal time bar (normal mode only) -->
             <div id="timer-row" class="hidden">
-                <span id="timer">0</span>
                 <div id="time-bar-wrapper">
                     <div id="time-bar-fill"></div>
                 </div>
+                <span id="timer">0</span>
             </div>
 
             <div id="game-display">
@@ -128,7 +128,10 @@
                 <p id="solution-subtitle">Así llegabas al objetivo:</p>
                 <ol id="solution-steps"></ol>
                 <div id="solution-countdown-bar"><div id="solution-countdown-fill"></div></div>
-                <button id="solution-skip-btn">Siguiente ronda (10 s)</button>
+                <div class="solution-actions">
+                    <button id="solution-pause-btn" type="button">⏸ Pausa</button>
+                    <button id="solution-skip-btn">Siguiente ronda (10 s)</button>
+                </div>
             </div>
         </div>
 

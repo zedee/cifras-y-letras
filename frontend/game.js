@@ -110,6 +110,9 @@ export function showSolutionOverlay(wasExact = false) {
 
         const fillEl = document.getElementById('solution-countdown-fill');
         const skipBtn = document.getElementById('solution-skip-btn');
+        const pauseBtn = document.getElementById('solution-pause-btn');
+        let overlayPaused = false; // reset each time the overlay opens
+        if (pauseBtn) pauseBtn.innerText = '⏸ Pausa';
         let remaining = SOLUTION_READ_TIME;
 
         const paintCountdown = () => {
@@ -123,19 +126,29 @@ export function showSolutionOverlay(wasExact = false) {
                 clearInterval(solutionCountdownInterval);
                 solutionCountdownInterval = null;
             }
-            skipBtn.removeEventListener('click', closeOverlay);
+            skipBtn.onclick = null;
+            if (pauseBtn) pauseBtn.onclick = null;
             overlay.classList.add('hidden');
             resolve();
         };
 
+        const togglePause = () => {
+            overlayPaused = !overlayPaused;
+            pauseBtn.innerText = overlayPaused ? '▶ Reanudar' : '⏸ Pausa';
+            overlay.classList.toggle('countdown-paused', overlayPaused);
+        };
+
         const tickCountdown = () => {
-            if (state.isPaused) return; // Freeze while paused, just like the round timer.
+            if (overlayPaused || state.isPaused) return; // Freeze while paused.
             remaining -= 1;
             paintCountdown();
             if (remaining <= 0) closeOverlay();
         };
 
-        skipBtn.addEventListener('click', closeOverlay);
+        // .onclick (not addEventListener): re-assignment replaces any old
+        // binding, so listeners can never accumulate across rounds.
+        skipBtn.onclick = closeOverlay;
+        if (pauseBtn) pauseBtn.onclick = togglePause;
         paintCountdown();
         solutionCountdownInterval = setInterval(tickCountdown, 1000);
     });
