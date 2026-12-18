@@ -572,6 +572,10 @@ export async function startGame() {
     selectedB = null;
     selectedOp = null;
     
+    // While the vowel-count chooser is up, the answer input must stay hidden;
+    // onVowelSelected re-shows it once the letters actually start.
+    let awaitingVowelChoice = false;
+
     try {
         // Determine next round type
         let nextRoundType = "";
@@ -600,6 +604,8 @@ export async function startGame() {
             );
             
             renderer.showVowelSelection();
+            awaitingVowelChoice = true;
+            renderer.toggleControls(false); // hide input until a count is picked
 
         }
     } catch (e) {
@@ -608,7 +614,7 @@ export async function startGame() {
     } finally {
         renderer.setLoading(false);
         renderer.setInput("", false);
-        renderer.toggleControls(true);
+        if (!awaitingVowelChoice) renderer.toggleControls(true);
     }
 }
 
@@ -624,9 +630,12 @@ window.onVowelSelected = async (vowelCount) => {
     try {
         const data = await Apiservice.fetchStartLetters(vowelCount);
         await playLetterRound(data, "Ronda " + state.currentRound + ": Letras");
+        // Vowels are set — the answer input (and Enviar) becomes available now.
+        renderer.toggleControls(true);
     } catch (e) {
         console.error(e);
         renderer.setLoading(false, "Error al generar letras. Reintenta.");
+        // Controls stay hidden on failure: there is no round to answer yet.
     }
 };
 
