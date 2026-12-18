@@ -56,16 +56,21 @@ body {
     display: flex;
     flex-direction: column;
     background: white;
-    padding: 2rem;
+    padding: 1rem;
     border-radius: 12px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
     width: 90%;
     max-width: 720px;
     text-align: center;
+
+    @media screen and (min-width: 720px) {
+        padding: 2rem;
+    }
 }
 
 header {
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
     align-items: center;
     border-bottom: 2px solid #eee;
@@ -79,17 +84,25 @@ header h1 { margin: 0; }
 .header-controls {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 0.5rem;
+}
+
+.header-controls > div {
+    width: auto;
+    flex-wrap: wrap;
+    display: flex;
+    flex-direction: column;
+    align-content: start;
 }
 
 /* === 3. Stats === */
 .stats {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 1rem;
 
-    @media screen and (min-width: 720px) {
+    @media screen and (min-width: 480px) {
         flex-direction: row;
     }
 }
@@ -416,7 +429,6 @@ footer {
     padding: 0.4rem 10px;
     border-radius: 8px;
     border: 1px solid #ccc;
-    width: max-content;
     margin-bottom: 0.5rem;
 }
 

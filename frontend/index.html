@@ -11,10 +11,9 @@
 
 <body>
     <div id="game-container">
+        <h1>Cifras y Letras</h1>
         <header>
-            <div class="header-controls">
-                <h1>Cifras y Letras</h1>
-                
+            <div class="header-controls">                
                 <!-- Practice Mode Section -->
                 <div id="practice-mode-settings">
                     <div class="settings-toggle-row">
@@ -55,10 +54,14 @@
                         <span>Mostrar solución óptima al terminar la ronda</span>
                     </label>
                 </div>
-
+            </div>
+            <div>
                 <button id="start-game-btn">Empezar / Reiniciar</button>
                 <button id="pause-btn">Pausa</button>
             </div>
+        </header>
+
+        <main>
             <div class="stats">
                 <div class="stat-box">
                     <span class="label">Puntos</span>
@@ -73,9 +76,7 @@
                     <span id="timer">00:00</span>
                 </div>
             </div>
-        </header>
 
-        <main>
             <div id="round-info">
                 <h2 id="round-title">Bienvenido!</h2>
                 <p id="round-description">Presiona "Empezar" para comenzar.</p>
