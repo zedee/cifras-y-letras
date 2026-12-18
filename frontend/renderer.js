@@ -174,22 +174,13 @@ export function showToast(message, durationMs = 2500) {
     }, durationMs);
 }
 
-export function showFeedback(message, score, suggestions = []) {
-    let suggestionsHtml = "";
-    if (suggestions.length > 0) {
-        suggestionsHtml = `
-            <div class="word-suggestions">
-                <h4 class="suggestions-title">Sugerencias:</h4>
-                <p class="suggestions-list">${suggestions.join(', ')}</p>
-            </div>
-        `;
-    }
-
+// Suggestions now live in the reveal modal (showWordSuggestionsModal), so the
+// play-area feedback stays a clean two-line summary.
+export function showFeedback(message, score) {
     elements.contentArea.innerHTML = `
         <div class="feedback-wrap">
             <h2 class="feedback-message">${message}</h2>
             <p>Puntos actuales: ${score}</p>
-            ${suggestionsHtml}
         </div>
     `;
 }

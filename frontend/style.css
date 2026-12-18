@@ -542,20 +542,8 @@ footer {
     color: var(--color-success);
 }
 
-.word-suggestions {
-    margin-top: 0;
-    text-align: left;
-    display: inline-block;
-}
-
-/* Suggestions heading/list (absorbs the old ".word-suggestions h4" rule) */
-.suggestions-title { margin: 0 0 5px; color: var(--text-soft); }
-
-.suggestions-list {
-    margin: 0;
-    font-style: italic;
-    color: var(--text-muted);
-}
+/* Letters reveal modal: one word per line, no ordinals (it's an <ol> by default) */
+.word-reveal { list-style: none; padding-left: 0; }
 
 /* Generic centered panel (vowel selection) = feedback wrap */
 .centered-panel,

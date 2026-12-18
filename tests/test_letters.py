@@ -72,7 +72,7 @@ def test_get_suggested_words(mock_connect, engine):
         ("abalorio",),    # length 8
         ("rabillo",),    # length 7
         ("macaco",),    # length 6
-        ("padre",),    # length 5 (should be ignored)
+        ("padre",),    # length 5 — now INCLUDED (the game accepts ≥5-letter words)
     ]
     
     # Provide letters that allow all these words
@@ -81,11 +81,10 @@ def test_get_suggested_words(mock_connect, engine):
     
     suggestions = engine.get_suggested_words(letters)
     
-    # Check that we got 5 suggestions
-    assert len(suggestions) == 5
-    # Check that they have the correct lengths
+    # One suggestion per supported length (now 5–10)
+    assert len(suggestions) == 6
     lengths = [len(s) for s in suggestions]
-    assert sorted(lengths) == [6, 7, 8, 9, 10]
+    assert sorted(lengths) == [5, 6, 7, 8, 9, 10]
 
 @patch('sqlite3.connect')
 def test_validate_word_plurals(mock_connect, engine):

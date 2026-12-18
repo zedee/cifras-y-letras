@@ -127,19 +127,20 @@ class LetterEngine:
 
     def get_suggested_words(self, available_letters: List[str]) -> List[str]:
         """
-        Returns a list of words of different lengths (10, 9, 8, 7, 6) 
-        that can be formed with the available letters.
-        Returns the first match found for each length.
+        Returns a list of words of different lengths (10 down to 5) that can
+        be formed with the available letters. Returns the first match found
+        for each length. The floor is 5 because that is the minimum word the
+        game accepts, so every legal answer is coverable here.
         """
         conn = self._get_db_connection()
         cursor = conn.cursor()
         # Fetch all words in the relevant range
-        cursor.execute("SELECT word FROM words WHERE length(word) BETWEEN 6 AND 10")
+        cursor.execute("SELECT word FROM words WHERE length(word) BETWEEN 5 AND 10")
         rows = cursor.fetchall()
         conn.close()
 
         suggested_words = []
-        target_lengths = [10, 9, 8, 7, 6]
+        target_lengths = [10, 9, 8, 7, 6, 5]
         found_lengths = set()
 
         for (word,) in rows:

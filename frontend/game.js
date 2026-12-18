@@ -67,6 +67,54 @@ export function dismissSolutionOverlay() {
     if (overlay) overlay.classList.add('hidden');
 }
 
+// Shared reveal-modal machinery (countdown bar, pause toggle, skip/auto-advance).
+// Used by BOTH the numbers optimal-trail modal and the letters word reveal so
+// they behave identically; `.onclick` assignments (not addEventListener) mean
+// re-binding replaces old listeners and can never accumulate across rounds.
+function startModalCountdown(overlay, resolve) {
+    const fillEl = document.getElementById('solution-countdown-fill');
+    const skipBtn = document.getElementById('solution-skip-btn');
+    const pauseBtn = document.getElementById('solution-pause-btn');
+    let overlayPaused = false; // reset each time the overlay opens
+    if (pauseBtn) pauseBtn.innerText = '⏸ Pausa';
+    let remaining = SOLUTION_READ_TIME;
+
+    const paintCountdown = () => {
+        const ratio = Math.max(remaining, 0) / SOLUTION_READ_TIME;
+        fillEl.style.width = (ratio * 100) + '%';
+        skipBtn.innerText = remaining > 0 ? `Siguiente ronda (${remaining} s)` : 'Continuar ▶';
+    };
+
+    const closeOverlay = () => {
+        if (solutionCountdownInterval) {
+            clearInterval(solutionCountdownInterval);
+            solutionCountdownInterval = null;
+        }
+        skipBtn.onclick = null;
+        if (pauseBtn) pauseBtn.onclick = null;
+        overlay.classList.add('hidden');
+        resolve();
+    };
+
+    const togglePause = () => {
+        overlayPaused = !overlayPaused;
+        pauseBtn.innerText = overlayPaused ? '▶ Reanudar' : '⏸ Pausa';
+        overlay.classList.toggle('countdown-paused', overlayPaused);
+    };
+
+    const tickCountdown = () => {
+        if (overlayPaused || state.isPaused) return; // Freeze while paused.
+        remaining -= 1;
+        paintCountdown();
+        if (remaining <= 0) closeOverlay();
+    };
+
+    skipBtn.onclick = closeOverlay;
+    if (pauseBtn) pauseBtn.onclick = togglePause;
+    paintCountdown();
+    solutionCountdownInterval = setInterval(tickCountdown, 1000);
+}
+
 export function showSolutionOverlay(wasExact = false) {
     const overlay = document.getElementById('solution-overlay');
     if (!overlay) return Promise.resolve(); // Markup missing: never block progression.
@@ -109,50 +157,44 @@ export function showSolutionOverlay(wasExact = false) {
 
         overlay.classList.remove('hidden');
 
-        const fillEl = document.getElementById('solution-countdown-fill');
-        const skipBtn = document.getElementById('solution-skip-btn');
-        const pauseBtn = document.getElementById('solution-pause-btn');
-        let overlayPaused = false; // reset each time the overlay opens
-        if (pauseBtn) pauseBtn.innerText = '⏸ Pausa';
-        let remaining = SOLUTION_READ_TIME;
-
-        const paintCountdown = () => {
-            const ratio = Math.max(remaining, 0) / SOLUTION_READ_TIME;
-            fillEl.style.width = (ratio * 100) + '%';
-            skipBtn.innerText = remaining > 0 ? `Siguiente ronda (${remaining} s)` : 'Continuar ▶';
-        };
-
-        const closeOverlay = () => {
-            if (solutionCountdownInterval) {
-                clearInterval(solutionCountdownInterval);
-                solutionCountdownInterval = null;
-            }
-            skipBtn.onclick = null;
-            if (pauseBtn) pauseBtn.onclick = null;
-            overlay.classList.add('hidden');
-            resolve();
-        };
-
-        const togglePause = () => {
-            overlayPaused = !overlayPaused;
-            pauseBtn.innerText = overlayPaused ? '▶ Reanudar' : '⏸ Pausa';
-            overlay.classList.toggle('countdown-paused', overlayPaused);
-        };
-
-        const tickCountdown = () => {
-            if (overlayPaused || state.isPaused) return; // Freeze while paused.
-            remaining -= 1;
-            paintCountdown();
-            if (remaining <= 0) closeOverlay();
-        };
-
-        // .onclick (not addEventListener): re-assignment replaces any old
-        // binding, so listeners can never accumulate across rounds.
-        skipBtn.onclick = closeOverlay;
-        if (pauseBtn) pauseBtn.onclick = togglePause;
-        paintCountdown();
-        solutionCountdownInterval = setInterval(tickCountdown, 1000);
+        startModalCountdown(overlay, resolve);
     });
+}
+
+// Letters round: reveal the possible words in the SAME modal style as the
+// numbers trail (countdown bar, pause, skip). When no word at all could be
+// formed from the tiles, says so plainly instead of leaving an empty card.
+export function showWordSuggestionsModal(suggestions = []) {
+    const overlay = document.getElementById('solution-overlay');
+    if (!overlay) return Promise.resolve(); // Markup missing: never block progression.
+
+    dismissSolutionOverlay(); // Clean any previous countdown before starting.
+
+    // Longest first, then alphabetical — a tidy reveal, not DB row order.
+    const sorted = [...suggestions].sort(
+        (a, b) => b.length - a.length || a.localeCompare(b)
+    );
+
+    const titleEl = document.getElementById('solution-title');
+    const subtitleEl = document.getElementById('solution-subtitle');
+    const listEl = document.getElementById('solution-steps');
+    listEl.classList.remove('word-reveal');
+
+    if (sorted.length === 0) {
+        titleEl.innerText = 'Ronda de letras';
+        titleEl.classList.add('solution-title-miss'); // amber: nothing was possible
+        subtitleEl.innerText = 'No se podía formar ninguna palabra con esas letras.';
+        listEl.innerHTML = '';
+    } else {
+        titleEl.innerText = 'Posibles palabras con esas letras:';
+        titleEl.classList.toggle('solution-title-miss', false);
+        subtitleEl.innerText = 'Una por longitud, de mayor a menor:';
+        listEl.innerHTML = sorted.map(w => `<li>${w}</li>`).join('');
+        listEl.classList.add('word-reveal'); // unnumbered: these are words, not steps
+    }
+
+    overlay.classList.remove('hidden');
+    return new Promise(resolve => startModalCountdown(overlay, resolve));
 }
 
 export function startRoundTimer(seconds) {
@@ -717,21 +759,24 @@ export async function submitAnswer() {
             feedbackMsg = `¡Buen intento! Has ganado ${state.score - oldScore} puntos.`;
         }
 
-        // Pass suggestions to the renderer if they exist
-        renderer.showFeedback(feedbackMsg, state.score, scoreData.suggestions || []);
+        // Feedback first in the play area…
+        renderer.showFeedback(feedbackMsg, state.score);
 
-        // Show the optimal trail whenever one exists, hit it or not.
-        // Shown for EVERY numbers round (steps toggle on): exact hits get the
-        // trail, unsolvable ones get an explanatory message + closest route.
-        const canShowSteps = state.currentRoundType === "numbers" &&
-            solutionStepsEnabled();
-
-        if (canShowSteps) {
-            // Give the feedback a beat, then walk through how the target was reached.
-            const wasExact = finalValue === state.currentData?.target;
-            setTimeout(() => showSolutionOverlay(wasExact).then(advanceToNextRound), 700);
+        // …then a reveal modal before advancing (same pacing for both types).
+        if (state.currentRoundType === "numbers") {
+            // The optimal trail whenever one existed and the steps toggle is on:
+            // exact hits get the trail; misses/unsolvable get the amber reveal.
+            const canShowSteps = solutionStepsEnabled();
+            if (canShowSteps) {
+                const wasExact = finalValue === state.currentData?.target;
+                setTimeout(() => showSolutionOverlay(wasExact).then(advanceToNextRound), 700);
+            } else {
+                setTimeout(advanceToNextRound, 2500);
+            }
         } else {
-            setTimeout(advanceToNextRound, 2500);
+            // Letters: the possible words (or a plain "no words" note) in a modal.
+            setTimeout(() => showWordSuggestionsModal(scoreData.suggestions || [])
+                .then(advanceToNextRound), 700);
         }
 
     } catch (e) {

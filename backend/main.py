@@ -190,8 +190,15 @@ def submit_letters(data: dict):
     
     is_valid = let_engine.validate_word(word, letters)
     
-    # Always get suggestions regardless of whether the word is valid
+    # Always get suggestions regardless of whether the word is valid. When the
+    # answer itself is legal, make sure it appears in the reveal (the engine
+    # reports only the FIRST match per length, and the player's word may not
+    # be that one).
     suggestions = let_engine.get_suggested_words(letters)
+    if is_valid:
+        plain = word.lower()
+        suggestions = [w for w in suggestions if w.lower() != plain]
+        suggestions.insert(0, plain)
     
     # Add score (1 point per letter if valid, otherwise 0)
     score_to_add = len(word) if is_valid else 0
