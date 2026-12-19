@@ -532,9 +532,15 @@ async function playLetterRound(data, roundLabel) {
 // ---------------------------------------------------------------------------
 // Modo Libre — user-chosen numbers/consonants, no timer, looped setups
 // ---------------------------------------------------------------------------
+// Selected play mode: "normal" | "practice" | "directo". Default when the DOM
+// is not ready (or a stray value) is "normal", never free mode.
+export function selectedMode() {
+    const el = document.querySelector('input[name="mode_select"]:checked');
+    return el ? el.value : "normal";
+}
+
 function freeModeEnabled() {
-    const el = document.getElementById('free_mode_toggle');
-    return !el || el.checked;
+    return selectedMode() === "directo";
 }
 
 // Small "Volver" control shown during a Modo Libre round so the player can
@@ -657,6 +663,16 @@ async function handleFreeLettersSetup(letters) {
     }
 }
 
+// True while a Modo Directo *session* is running (started via Empezar/Reiniciar),
+// as opposed to the header checkbox merely being ticked. The analytics toggle
+// in #game-display stays hidden until a session is live AND the box is checked.
+let mododirectoActive = false;
+export function isModoDirectoActive() { return mododirectoActive; }
+
+function notifyStoreVisibility() {
+    if (window.syncStoreVisibility) window.syncStoreVisibility();
+}
+
 /** True new session: header's "Empezar / Reiniciar" button uses this. It is
  *  the ONLY place that zeroes the points (and restarts from round 1), unlike
  *  the between-rounds flow, which must keep the running total intact. */
@@ -682,7 +698,7 @@ export async function startGame() {
     state.solutionSteps = [];
 
     // Capture Practice Mode settings from UI
-    state.practice_mode = document.getElementById('practice_mode_toggle').checked;
+    state.practice_mode = selectedMode() === "practice";
     state.preferred_round_type = document.getElementById('round_type_select').value;
 
     if (state.currentRound === 0) {
@@ -707,9 +723,14 @@ export async function startGame() {
                               "Elige tus cifras o letras, como en el programa.",
                               "Sin reloj: repite las rondas que quieras mientras ves la TV.");
         renderer.toggleControls(false); // no answer row while setup screens are up
+        mododirectoActive = true;
+        notifyStoreVisibility();
         renderer.showFreeCategoryChooser();
         return;
     }
+
+    mododirectoActive = false; // fresh non-free session (also covers toggling it off)
+    notifyStoreVisibility();
 
     renderer.setLoading(true, "Cargando...");
     state.currentData = null; 
@@ -867,6 +888,11 @@ export async function submitAnswer() {
             // "¡Buen intento! Has ganado 0 puntos" for wrong words.
             if (pointsWon > 0) {
                 headline = "¡Bien! Palabra correcta.";
+            } else if ((finalValue || "").trim().length < 5) {
+                // The dictionary floor is 5 letters, so a shorter attempt can
+                // never be "misspelled" — state the rule instead of the generic
+                // "not in dictionary" message.
+                headline = "Lo siento, pero la palabra debe de tener como mínimo 5 letras.";
             } else if (scoreData.word_status === "cannot-form") {
                 // Valid dictionary word, but this round's tiles can't build it
                 // (e.g. 'cruda' is fine, yet the rack lacks a D or a U).

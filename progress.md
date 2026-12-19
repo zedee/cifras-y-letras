@@ -110,3 +110,37 @@
       cifras y letras; al volver a modo normal/práctica reaparece automáticamente
       (`classList.toggle('hidden', …)` en cada inicio de ronda). El guard de
       `submitAnswer` sigue activo como doble seguro.
+- [x] "Guardar secuencias" movido a la zona de juego (`#game-display`, en la parte inferior — justo bajo los controles de selección``)
+      y **visible solo con Modo Directo activado** (`.hidden` sincronizado desde app.js al
+      cargar y en cada cambio del toggle). La preferencia guardada persiste igual; el buffer
+      local sigue acumulando mientras la casilla esté marcada.
+- [x] "Guardar secuencias" ahora solo aparece cuando hay una **sesión de Modo Directo en
+      marcha** (tras pulsar Empezar/Reiniciar), no basta con marcar el checkbox: flag
+      `mododirectoActive` en game.js (`isModoDirectoActive()`) + condición doble en app.js.
+- [x] Rediseño de controles del header: los modos ahora son **botones de radio
+      mutuamente excluyentes** — "Jugar a la cifra exacta y la palabra más larga"
+      (predeterminado), "Modo práctica" (sub-control de tipo de ronda sin cambios)
+      y Modo "En Directo" (sin "(sin tiempo)", subtexto conservado). Checkbox de
+      temporizador renombrado a "Cuenta atrás activada (40s cifras, 30s letras)".
+      `game.selectedMode()` centraliza la lectura del modo; los checks viejos
+      (`free_mode_toggle`/`practice_mode_toggle`) eliminados por completo.
+- [x] Letras (modo normal): palabras de menos de 5 letras ya no reciben el genérico
+      "¡Bien tirada! Pero la palabra no está en el diccionario." sino la regla explícita
+      "Lo siento, pero la palabra debe de tener como mínimo 5 letras." (comprobación en
+      `submitAnswer`, antes que el estado `cannot-form`; el backend sigue conservador).
+- [x] Móvil (≤640px): las 6 cifras caben ahora en UNA fila — se anula el padding/margin
+      heredado de los chips (causaba ~72px c/u), tipografía 0.85rem, radio circular puro y
+      filas con menos gap/padding. Las letras no se ven afectadas (clase propia). El bloque de compactación vive AL FINAL del CSS (orden de fuente: gana a la
+      regla base `.chip`, que estaba definida después y anulaba el override anterior).
+- [x] Ajustes móviles: chips con padding 0.3rem / radius 15% / font 1.4rem (~40px c/u,
+      6 siguen en una fila a 320px) y `#game-display` con padding lateral reducido a
+      1rem (vertical sin cambios).
+- [x] Chips compactos ahora en breakpoint ≤420px (antes 640); filas de números con
+      `align-content: center` y gap 0.2rem. El padding lateral de #game-display se
+      mantiene en ≤640 (beneficioso en un rango más amplio).
+- [x] Tamaños de chips por bandas: ≥641px (escritorio) fuente 2rem sobre el chip grande;
+      421–640px conserva el tamaño por defecto pero con padding 0 / margin 0.2rem / font
+      2rem y filas gap 0.1rem + align-content center; ≤420px mantiene la compactación
+      previa (padding 0.3rem, radius 15%, font 1.4rem).
+- [x] `#calculated-numbers-row` con padding 1rem en las bandas móviles (421–640 y ≤420),
+      más aire para la fila de totales intermedios; escritorio sin cambios (10px).

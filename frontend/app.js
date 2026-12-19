@@ -71,19 +71,17 @@ window.addEventListener('DOMContentLoaded', async () => {
         clearBtn.addEventListener('click', () => { Sequences.clear(); refreshSeqUI(); });
     }
 
-    // Modo Libre and Practice Mode are mutually exclusive.
-    const freeToggle = document.getElementById('free_mode_toggle');
-    const practiceToggle = document.getElementById('practice_mode_toggle');
-    if (freeToggle) {
-        freeToggle.addEventListener('change', () => {
-            if (freeToggle.checked && practiceToggle) practiceToggle.checked = false;
-        });
+    // Play-mode radios are natively exclusive; they only need to keep the
+    // analytics box in sync ("Guardar secuencias" shows for Modo En Directo only).
+    const storeControlBox = document.getElementById('store-sequences-control');
+    function syncStoreVisibility() {
+        const directoOn = game.selectedMode() === "directo";
+        const active = typeof game.isModoDirectoActive === 'function' ? game.isModoDirectoActive() : false;
+        if (storeControlBox) storeControlBox.classList.toggle('hidden', !(directoOn && active));
     }
-    if (practiceToggle) {
-        practiceToggle.addEventListener('change', () => {
-            if (practiceToggle.checked && freeToggle) freeToggle.checked = false;
-        });
-    }
+    const modeRadios = document.querySelectorAll('input[name="mode_select"]');
+    modeRadios.forEach(r => r.addEventListener('change', syncStoreVisibility));
+    syncStoreVisibility(); // initial state
 
     renderer.elements.addCalcBtn.addEventListener('click', game.addCalculation);
     renderer.elements.removeCalcBtn.addEventListener('click', game.removeCalculation);

@@ -148,10 +148,6 @@
     --color-chip-dark: #38523a;
 }
 
-@media screen and (max-width: 640px) {
-    :root { --chip-size: 24px; }
-}
-
 /* === 1b. Generic tags === */
 h3 {
     font-size: 1.3rem;
@@ -284,7 +280,9 @@ main { margin-bottom: 1rem; }
     align-items: center;
 
     @media screen and (max-width: 640px) {
-        padding: 2rem;
+        /* Top/bottom unchanged; sides trimmed so the chip row / calc columns
+           get the width back on small phones. */
+        padding: 2rem 1rem;
     }
 }
 
@@ -369,6 +367,7 @@ footer {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    font-size: 2rem;      /* digits read clearly inside the big chips */
     padding: 1rem;
     margin: 0.5rem;
     background: var(--color-chip);
@@ -465,10 +464,26 @@ footer {
 
 #remove-calc-btn { background-color: var(--color-danger-dark); font-weight: bold; }
 
-@media screen and (max-width: 640px) {
-    /* Narrow screens: single stacked column */
-    #number-interaction-ui { grid-template-columns: 1fr; }
-    #calc-controls { min-width: 0; }
+/* Mobile: the two columns stay (operations list left, control stack right);
+   up to 620px everything in that block just gets a size step down so it
+   still fits comfortably. */
+@media screen and (max-width: 620px) {
+    #calc-controls { min-width: 128px; gap: 0.45rem; }
+    .operator-group { gap: 0.45rem; }
+    #calc-actions { gap: 0.45rem; }
+
+    #calc-controls .op-btn {
+        font-size: 1.35rem;      /* was 1.9rem */
+        padding: 0.45rem 0;
+    }
+
+    #add-calc-btn,
+    #remove-calc-btn {
+        font-size: 0.85rem;
+        padding: 0.5rem 0.6rem;
+    }
+
+    .history-item { font-size: 0.95rem; padding: 3px; }
 }
 
 #numbers-grid-wrapper {
@@ -715,8 +730,7 @@ footer {
 /* === 12. Header settings & toggles ===
    (Boxes shared by practice mode, free mode, timer & solution controls;
    styling previously inlined in index.html.) */
-#practice-mode-settings,
-#free-mode-settings,
+#mode-settings,
 #timer-control,
 #solution-control {
     background: var(--surface-box);
@@ -725,6 +739,27 @@ footer {
     border: 1px solid var(--color-border-soft);
     margin-bottom: 0.5rem;
 }
+
+/* Radios styled to match the checkbox rows exactly (same metrics, weight,
+   colour and scale) so the whole header reads as one family of controls. */
+.radio-row {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    gap: 0.5rem;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+/* Global `input` rules stretch fields; keep the radio compact like a checkbox */
+.radio-row input[type="radio"] {
+    width: auto;
+    padding: 0;
+    accent-color: var(--color-success);
+    transform: scale(1.3);
+    cursor: pointer;
+}
+#mode-settings .settings-desc { margin-left: 1.4rem; } /* nest subtext under its radio */
 
 .settings-label { font-weight: bold; }
 
@@ -1174,7 +1209,8 @@ button:not(:disabled):active { transform: translateY(1px); }
 .target-value.settled { animation: target-pop 0.4s ease; }
 
 /* Palette switcher now lives above the footer (secondary, non-game control) */
-/* Store-sequences box moved below the palette: centred, compact. */
+/* Analytics box: bottom of #game-display (under the selection controls),
+   shown only while Modo Directo is on. */
 #store-sequences-control {
     background: var(--surface-box);
     padding: 0.4rem 10px;
@@ -1196,4 +1232,52 @@ button:not(:disabled):active { transform: translateY(1px); }
     background-color: var(--color-primary);
     color: var(--color-white);
     border-color: var(--color-primary-dark);
+}
+
+/* Intermediate band (phones/small tablets 421–640px): full-size chips stay,
+   but padding and margins are trimmed so six figures still fit one row. */
+@media screen and (min-width: 421px) and (max-width: 640px) {
+    .chip {
+        padding: 0;
+        margin: 0.2rem;
+        font-size: 2rem;
+    }
+
+    #original-numbers-row,
+    #calculated-numbers-row {
+        align-content: center;
+        gap: 0.1rem;
+        padding: 6px;
+    }
+
+    /* Extra breathing room for the running-total row specifically. */
+    #calculated-numbers-row { padding: 1rem; }
+}
+
+/* === Number-chip compaction for narrow phones ≤420px (must live LAST: same
+   specificity as the base .chip rule further up, so source order decides). === */
+@media screen and (max-width: 420px) {
+    :root { --chip-size: 24px; }
+
+    /* Six figures must stay on ONE row even at 320px. Default chips carry a
+       1rem padding + 0.5rem margins (~72px each → they always wrapped); strip
+       both so 6 × ~40px ≈ 250px still fits a 320px row (game-display now at 1rem
+       sides). Extra rows still wrap if the
+       calculated numbers outgrow six, but the starting set never splits. */
+    .chip {
+        padding: 0.3rem;
+        margin: 0.2rem;
+        font-size: 1.4rem;
+        border-radius: 15%;
+    }
+
+    #original-numbers-row,
+    #calculated-numbers-row {
+        align-content: center; /* if a row ever wraps, its lines stay vertically centred */
+        gap: 0.2rem;
+        padding: 6px;
+    }
+
+    /* Extra breathing room for the running-total row specifically. */
+    #calculated-numbers-row { padding: 1rem; }
 }

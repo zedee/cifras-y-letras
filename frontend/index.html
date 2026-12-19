@@ -15,12 +15,17 @@
         <h1>Cifras y Letras</h1>
         <header>
             <div class="header-controls">                
-                <!-- Practice Mode Section -->
-                <div id="practice-mode-settings">
-                    <div class="settings-toggle-row">
-                        <input type="checkbox" id="practice_mode_toggle">
-                        <label for="practice_mode_toggle" class="settings-label">Modo Práctica</label>
-                    </div>
+                <!-- Play-mode selection: exactly one of three (radio group) -->
+                <div id="mode-settings">
+                    <label class="radio-row">
+                        <input type="radio" name="mode_select" id="mode_normal_radio" value="normal" checked>
+                        <span>Jugar a la cifra exacta y la palabra más larga</span>
+                    </label>
+
+                    <label class="radio-row">
+                        <input type="radio" name="mode_select" id="mode_practice_radio" value="practice">
+                        <span>Modo práctica</span>
+                    </label>
                     <div class="settings-desc">
                         <label for="round_type_select">Tipo de ronda:</label>
                         <select id="round_type_select" class="round-type-select">
@@ -29,13 +34,10 @@
                             <option value="letters">Solo Letras</option>
                         </select>
                     </div>
-                </div>
 
-                <!-- Free Mode (Modo Libre): custom picks, no timer -->
-                <div id="free-mode-settings">
-                    <label for="free_mode_toggle" class="toggle-row">
-                        <input type="checkbox" id="free_mode_toggle">
-                        <span>Modo Directo (sin tiempo)</span>
+                    <label class="radio-row">
+                        <input type="radio" name="mode_select" id="mode_directo_radio" value="directo">
+                        <span>Modo "En Directo"</span>
                     </label>
                     <p class="settings-desc">Elige tus cifras/letras y el objetivo — ideal mientras ves el programa.</p>
                 </div>
@@ -44,7 +46,7 @@
                 <div id="timer-control">
                     <label for="timers_toggle" class="toggle-row">
                         <input type="checkbox" id="timers_toggle" checked>
-                        <span>Tiempo limitado (40s cifras - 30s letras)</span>
+                        <span>Cuenta atrás activada (40s cifras, 30s letras)</span>
                     </label>
                 </div>
 
@@ -130,6 +132,22 @@
                     </div>
                     <div id="input-hint" class="hint"></div>
                 </div>
+
+                <!-- Analytics toggle: bottom of the play area, right under the
+                     selection controls (Números/Letras, Jugar…). Only shown while
+                     Modo Directo is selected (synced by app.js); the stored
+                     preference itself persists regardless of visibility. -->
+                <div id="store-sequences-control" class="hidden">
+                    <label for="store_sequences_toggle" class="toggle-row">
+                        <input type="checkbox" id="store_sequences_toggle">
+                        <span>Guardar secuencias (análisis de datos)</span>
+                    </label>
+                    <p id="sequences-count" class="settings-desc"></p>
+                    <div class="seq-actions">
+                        <button id="export-sequences-btn" type="button">&#11015; Exportar JSON</button>
+                        <button id="clear-sequences-btn" type="button" class="linklike">Vaciar</button>
+                    </div>
+                </div>
             </div>
         </main>
 
@@ -157,20 +175,6 @@
                     <option value="atardecer">Atardecer</option>
                     <option value="bosque">Bosque</option>
                 </select>
-            </div>
-        </div>
-
-        <!-- Optional analytics: remember submitted answers for later analysis
-             (secondary control — lives with the palette, above the footer) -->
-        <div id="store-sequences-control">
-            <label for="store_sequences_toggle" class="toggle-row">
-                <input type="checkbox" id="store_sequences_toggle">
-                <span>Guardar secuencias (análisis de datos)</span>
-            </label>
-            <p id="sequences-count" class="settings-desc"></p>
-            <div class="seq-actions">
-                <button id="export-sequences-btn" type="button">&#11015; Exportar JSON</button>
-                <button id="clear-sequences-btn" type="button" class="linklike">Vaciar</button>
             </div>
         </div>
 
