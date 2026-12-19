@@ -151,3 +151,7 @@
 - [x] Alineación izquierda de los controles del header en móvil completada: además del
       stretch, se anula la herencia de `text-align: center` de #game-container sobre toda
       la pila `.header-controls` (el texto de las filas también se centraba, no sólo el bloque).
+- [x] "← Volver a la selección" ahora vive bajo el hint de respuesta (`#controls-container`,
+      tras `#input-hint`) en lugar de flotando al final del content-area; y `#user-input`
+      ocupa el 100% de su track (width:100% + flex-grow, mínimo 0) — a ancho completo cuando
+      Enviar está oculto (Modo Directo), rellenando el espacio restante junto a él en modo normal.

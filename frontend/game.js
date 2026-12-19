@@ -547,14 +547,17 @@ function freeModeEnabled() {
 // bail out to the setup screen (score untouched — that's what the header's
 // Empezar/Reiniciar is for).
 function attachFreeBackButton() {
-    const contentArea = renderer.elements.contentArea;
-    if (!contentArea || document.getElementById('free-back-btn')) return;
+    // Parked at the bottom of the controls stack — directly under #input-hint,
+    // where players naturally look after an attempt. Falls back to content-area
+    // only if the controls container is somehow absent.
+    const host = renderer.elements.controlsContainer || renderer.elements.contentArea;
+    if (!host || document.getElementById('free-back-btn')) return;
     const backBtn = document.createElement('button');
     backBtn.id = 'free-back-btn';
     backBtn.className = 'free-link-btn';
     backBtn.textContent = '\u21a9 Volver a la selecci\u00f3n';
     backBtn.onclick = () => window.onFreeRoundCancel && window.onFreeRoundCancel();
-    contentArea.appendChild(backBtn);
+    host.appendChild(backBtn);
 }
 
 window.onFreeCategoryPicked = (category) => {

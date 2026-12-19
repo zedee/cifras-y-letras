@@ -302,6 +302,15 @@ main { margin-bottom: 1rem; }
     gap: 0.5rem;
 }
 
+/* The answer field spans its whole track: truly 100% when Enviar is hidden
+   (Modo Directo) and flex-grow fills the leftover width beside it otherwise.
+   Overrides the generic input { width: 60% } by id specificity. */
+#user-input {
+    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 input {
     padding: 0.6rem;
     border: 2px solid var(--color-border);
@@ -368,8 +377,8 @@ footer {
     align-items: center;
     justify-content: center;
     font-size: 2rem;      /* digits read clearly inside the big chips */
-    padding: 1rem;
-    margin: 0.5rem;
+    padding: 0.7rem;
+    margin: 0.2rem;
     background: var(--color-chip);
     color: var(--color-white);
     border-radius: 30%;
@@ -527,7 +536,12 @@ footer {
 }
 
 .letter-chip {
-    font-size: 1.4rem;
+    display: flex;
+    align-content: center;
+    justify-content: center;
+    line-height: 1;
+    flex-direction: column;
+    font-size: 1.3rem;
     color: var(--color-white);
     font-weight: bold;
     user-select: none;
@@ -538,17 +552,27 @@ footer {
     background: var(--color-chip);
     border-radius: 4px;
     border: 1px solid var(--color-chip-dark);
-    width: 1.4rem;
+    width: 1.3rem;
+    height: calc(1.4rem * 1.5);
+    
+    @media screen and (min-width: 420px) {
+        padding: 0.1rem;
+        font-size: 1.3rem;
+        width: 1.6rem;
+        height: calc(1.6rem * 1.5);
+    }
 
-    @media screen and (min-width: 480px) {
+    @media screen and (min-width: 560px) {
         padding: 0.3rem;
         font-size: 1.6rem;
         width: 2rem; /* was missing: box must grow with the font, else glyphs overflow */
+        height: 3rem;
     }
 
     @media screen and (min-width: 820px) {
         padding: 0.4rem 0.6rem;
         width: 2.4rem;
+        height: 3.6rem;
     }
 }
 
@@ -791,6 +815,7 @@ footer {
     color: var(--text-muted);
     margin-top: 4px;
     margin-bottom: 4px;
+    text-align: left;
 }
 
 .round-type-select { padding: 2px; }
