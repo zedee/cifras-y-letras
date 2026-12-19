@@ -67,9 +67,9 @@ El proyecto se puede "Dockerizar" para poderlo desplegar de manera fácil, o bie
 base de datos SQLite.
 
 ### Prerequisitos para Docker
-- Docker installed
-- Docker Compose installed
-- O bien, Docker Desktop.
+- Docker installed (obligatorio).
+- Docker Compose: **solo** hace falta si eliges el Método 1; el Método 2 funciona con la CLI de Docker sola.
+- O bien, Docker Desktop (en Windows/macOS trae ambas cosas).
 
 ### Método 1: Docker Compose (Sota-Caballo-Rey)
 Si usas docker-compose es lo más fácil, porque ya se encarga de todo "automágicamente". No hace falta bindear puertos ni comerse la cabeza.
@@ -90,22 +90,78 @@ docker-compose down
 ```
 
 ### Método 2: Comandos por separado (hacerlo a "manija")
-Si prefieres tener más control y usarlo sin Compose, puedes hacerlo también manualmente:
+Si prefieres tener más control y usarlo sin Compose, puedes hacerlo también manualmente.
 
-**Cosntruir la imagen:**
+> ⚠️ **Ojo con `API_BASE`: en este método el archivo `.env` NO lo configura.**
+> La lectura automática del `.env` es una función **exclusiva de Docker Compose**; ni `docker build`
+> ni `docker run` consultan ese archivo por su cuenta. Y como `.env` además está listado en
+> `.dockerignore`, no entra ni siquiera en el contexto de la imagen.
+>
+> Consecuencia real, vista al desplegar este proyecto: haces el build, arranca el contenedor y todo
+> parece correcto — pero `backend/main.py` no encuentra la variable y cae al valor por defecto
+> `http://localhost:8000`. El frontend se lo sirve vía `/api-config.js`, así que **cada navegador
+> empieza a llamar a su propio `localhost`**: todas las peticiones fallan (`Failed to fetch`) sin
+> ningún error en el build ni en los logs del contenedor que lo delate.
+>
+> Por eso la variable hay que pasársela al contenedor **en tiempo de ejecución**, no durante el build.
+
+**Construir la imagen:**
 ```bash
 docker build -t cifras-y-letras .
 ```
 
-**Poner en marcha el contenedor:**
+**Poner en marcha el contenedor (pasando `API_BASE` a mano):**
 ```bash
-docker run -p 8000:8000 --name game_instance cifras-y-letras
+docker run -d --name game_instance \
+  -p 8000:8000 \
+  --restart unless-stopped \
+  -e API_BASE="https://tudominio.example.com" \
+  cifras-y-letras
 ```
+
+**Alternativa reutilizando tu `.env`:** `--env-file .env` sí funciona con `docker run`, siempre que el archivo esté en formato plano (`API_BASE=...`, **sin** el prefijo `export` que acepta Compose):
+```bash
+docker run -d --name game_instance \
+  -p 8000:8000 --restart unless-stopped \
+  --env-file .env \
+  cifras-y-letras
+```
+
+**Comprobar que la variable llegó de verdad al contenedor:**
+```bash
+docker exec game_instance env | grep API_BASE
+```
+
+Y desde el navegador, en la consola de la página desplegada: `window.CYL_API_BASE`. Debe devolverte
+tu URL pública; si sale `undefined`, revisa además que el archivo `api-config.js` responda **200** y
+no 404 (pestaña Network). `index.html` lo carga con ruta relativa, así que un proxy inverso que
+modifique el prefijo de las URLs puede dejar de encontrarlo.
 
 **Parar el contenedor:**
 ```bash
 docker stop game_instance
 ```
+
+#### Notas para el despliegue real (sin Compose)
+- **La variable se fija al CREAR el contenedor.** Si editas `.env` después, `docker restart` no la
+  recoloca: hay que recrear el contenedor (`docker rm -f game_instance` y volver a lanzar el
+  `docker run`; con Compose, `--force-recreate`). Reconstruir la imagen tampoco ayuda — es una
+  variable de runtime, no de build.
+- **Usa la URL absoluta y pública**, con `https://` cuando el sitio se sirva por HTTPS. Si
+  `API_BASE` apunta a `http://` desde una página segura, el navegador lo bloquea como *mixed content*
+  y todo se rompe igual de silenciosamente.
+- **Sin barra final.** `API_BASE=https://tudominio.example.com/` genera dobles barras (`//score`).
+- **No la dejes vacía.** `-e API_BASE=` es un valor falso en JavaScript y el frontend vuelve al
+  fallback `http://localhost:8000` (mira la primera línea de `frontend/apiservice.js`).
+- **Desplegado con systemd, gunicorn o venv en vez de Docker**, olvídate del `.env`: uvicorn no lo
+  lee automáticamente (solo con la bandera explícita `--env-file .env`, y ese archivo tampoco vive
+  dentro del contenedor). Exporta la variable en la unidad/service:
+
+  ```ini
+  [Service]
+  Environment=API_BASE=https://tudominio.example.com
+  ExecStart=/ruta/al/venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000
+  ```
 
 ## Funcionalidad y personalización
 
@@ -121,7 +177,10 @@ Personalización visual:
   ("Cálido & Atardecer" por defecto, "Atardecer", "Bosque"). La selección se guarda en
   `localStorage` y solo requiere editar los bloques `[data-theme]` en `frontend/style.css` para añadir más.
 - **Configuración del frontend**: copia `.env.example` a `.env` y ajusta `API_BASE` según dónde
-  sirvas la API (por defecto `http://localhost:8000`).
+  sirvas la API (por defecto `http://localhost:8000`). Esa variable se lee en **tiempo de ejecución**
+  y el backend la sirve al navegador como `/api-config.js`, así que desplegar no obliga a tocar ningún
+  archivo fuente. Ten en cuenta que solo Docker Compose la recoge del `.env` por sí solo; con `docker run`
+  hay que pasarla con `-e API_BASE=...` o `--env-file .env` (ver [Método 2](#método-2-comandos-por-separado-hacerlo-a-manija)).
 
 Pruebas: `python3 -m pytest tests/` desde la raíz del proyecto. Las reglas completas de cada tipo
 de ronda están en [`game-rules.md`](game-rules.md).

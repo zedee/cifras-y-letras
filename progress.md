@@ -155,3 +155,19 @@
       tras `#input-hint`) en lugar de flotando al final del content-area; y `#user-input`
       ocupa el 100% de su track (width:100% + flex-grow, mínimo 0) — a ancho completo cuando
       Enviar está oculto (Modo Directo), rellenando el espacio restante junto a él en modo normal.
+
+
+## Session log — 2026-12-19 (despliegue)
+- [x] Causa raíz del despliegue documentada: con comandos manuales de Docker (sin Compose) la variable
+      `API_BASE` **no** se hereda del `.env`. La lectura automática de `.env` es exclusiva de Compose y,
+      además, `.dockerignore` lo excluye de la imagen — el backend caía a `http://localhost:8000` y cada
+      navegador llamaba a su propio `localhost` (síntoma: `Failed to fetch`, sin errores en build ni logs).
+      Solución verificada: pasar la variable en tiempo de ejecución (`-e API_BASE=...` o `--env-file .env`)
+      y **recrear** el contenedor si cambia (`docker restart` no relee las variables; reconstruir la imagen
+      tampoco ayuda porque es runtime, no build).
+- [x] Documentación actualizada para cubrir también la vía manual: README (Método 2 + notas de despliegue
+      y sección de configuración del frontend), `.env` / `.env.example`, `Dockerfile` y `docker-compose.yml`.
+      Quedan anotados los goteros habituales: URL absoluta con `https://` (evita mixed content en un sitio
+      servido por HTTPS), sin barra final, valor no vacío —el fallback `||` de `frontend/apiservice.js`
+      convierte una cadena vacía en localhost— y cómo comprobarlo (`docker exec ... env | grep API_BASE`,
+      `window.CYL_API_BASE` en la consola del navegador y que `api-config.js` devuelva 200, no 404).

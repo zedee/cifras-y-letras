@@ -7,7 +7,10 @@ services:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
-      # Compose reads .env from this folder automatically; ${VAR:-default}
-      # keeps local builds working when no .env exists.
+      # Compose reads .env from this folder automatically — COMPOSE ONLY. Plain `docker
+      # run`/`docker build` ignore that file, so if you deploy with manual commands pass
+      # API_BASE yourself: -e API_BASE="https://your-host" or --env-file .env.
+      # ${VAR:-default} keeps local builds working without a .env (it then serves the
+      # localhost fallback — fine for dev, wrong for a public deployment).
       - API_BASE=${API_BASE:-http://localhost:8000}
     restart: always
