@@ -144,3 +144,10 @@
       previa (padding 0.3rem, radius 15%, font 1.4rem).
 - [x] `#calculated-numbers-row` con padding 1rem en las bandas móviles (421–640 y ≤420),
       más aire para la fila de totales intermedios; escritorio sin cambios (10px).
+- [x] Controles del header en móvil (≤640px): la pila de ajustes se estira a ancho completo
+      y las filas (radios + checkboxes) quedan alineadas a la izquierda — el `align-items: center`
+      del header ya no encoge ni centra ese bloque. Etiquetas de los radios a 0.8rem.
+- [x] `#mode-settings` con `gap: 0.5rem` — aire entre los radios y sus sub-controles.
+- [x] Alineación izquierda de los controles del header en móvil completada: además del
+      stretch, se anula la herencia de `text-align: center` de #game-container sobre toda
+      la pila `.header-controls` (el texto de las filas también se centraba, no sólo el bloque).

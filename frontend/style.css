@@ -761,6 +761,9 @@ footer {
 }
 #mode-settings .settings-desc { margin-left: 1.4rem; } /* nest subtext under its radio */
 
+/* Breathing room between the radios and their nested sub-controls. */
+#mode-settings { gap: 0.5rem; }
+
 .settings-label { font-weight: bold; }
 
 .seq-actions {
@@ -1240,7 +1243,7 @@ button:not(:disabled):active { transform: translateY(1px); }
     .chip {
         padding: 0;
         margin: 0.2rem;
-        font-size: 2rem;
+        font-size: 1.6rem;
     }
 
     #original-numbers-row,
@@ -1251,7 +1254,8 @@ button:not(:disabled):active { transform: translateY(1px); }
     }
 
     /* Extra breathing room for the running-total row specifically. */
-    #calculated-numbers-row { padding: 1rem; }
+    #calculated-numbers-row { padding: 0.4rem; }
+    #calculated-numbers-row > .chip { padding: 1rem; }
 }
 
 /* === Number-chip compaction for narrow phones ≤420px (must live LAST: same
@@ -1266,8 +1270,8 @@ button:not(:disabled):active { transform: translateY(1px); }
        calculated numbers outgrow six, but the starting set never splits. */
     .chip {
         padding: 0.3rem;
-        margin: 0.2rem;
-        font-size: 1.4rem;
+        margin: 0.1rem;
+        font-size: 1rem;
         border-radius: 15%;
     }
 
@@ -1279,5 +1283,23 @@ button:not(:disabled):active { transform: translateY(1px); }
     }
 
     /* Extra breathing room for the running-total row specifically. */
-    #calculated-numbers-row { padding: 1rem; }
+    #calculated-numbers-row { padding: 0.4rem; }
+    #calculated-numbers-row > .chip { padding: 1rem; }
+}
+
+/* === Mobile header controls: full-width & left-aligned rows, smaller radio
+   labels. (Last in source order so it overrides the base rules above.) === */
+@media screen and (max-width: 640px) {
+    /* The header centers its children AND #game-container sets text-align:center
+       (inherited everywhere). Undo both for the controls stack so radios, their
+       labels and the sub-descriptions all hug the left edge on phones. */
+    .header-controls {
+        align-self: stretch;
+        width: 100%;
+    }
+
+    .header-controls,
+    .header-controls * { text-align: left; }
+
+    .radio-row { font-size: 0.8rem; } /* was 0.9rem — compact labels for phones */
 }
