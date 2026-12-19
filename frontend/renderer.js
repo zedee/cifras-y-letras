@@ -554,7 +554,7 @@ export function showFreeCategoryChooser() {
     elements.contentArea.innerHTML = `
         <div class="free-setup">
             <h3>¿Qué quieres practicar?</h3>
-            <p class="free-setup-sub">Tú eliges las cifras o letras — sin reloj y en bucle.</p>
+            <p class="free-setup-sub">Tú eliges las cifras o letras.</p>
             <div class="free-choice-row">
                 <button class="free-choice-btn" data-cat="numbers">🔢 Números</button>
                 <button class="free-choice-btn" data-cat="letters">🔤 Letras</button>

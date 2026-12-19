@@ -75,6 +75,18 @@
       became filled navy chips with white glyphs (used/dimmed states stay flat-muted).
 - [x] Slot-machine target reveal in normal rounds: random digits spin while figures appear, settle
       with a pop on the real value (reduced-motion users get it instantly).
-    - [x] "Guardar secuencias" toggle (checkbox en el header, persistido en localStorage): al enviar una respuesta se guarda un registro JSON en `data/sequences.db` (tabla `stored_sequences`) para análisis posterior; endpoints `POST /store-sequence` y `GET /store-sequences`.
+    - [x] "Guardar secuencias" toggle (checkbox en el header, persistido en localStorage). **Diseño actual: buffer local-first** — cada respuesta enviada se acumula en el navegador (`frontend/sequences.js`, clave `cyg_sequences`, máx. 3000 entradas) y se exporta como archivo JSON portable con el botón "Exportar JSON" (más "Vaciar"). No hace falta exponer ningún volumen de Docker. El espejo servidor (`POST /store-sequence` → tabla `stored_sequences` en `data/sequences.db`, lectura vía `GET /store-sequences`) sigue funcionando best-effort si algún día se monta un volumen persistente.
 - [x] Modo Libre bugfixes: grid wrapper hidden on entry/cancel (it lives outside content-area), and
       user-chosen vowels replaced random vowel draws (max 10 letters, ≥2 consonants + ≥1 vocal).
+
+## Session log — 2026-12-19 (tarde)
+- [x] Modo Directo "input imposible" bugfix: `toggleControls(true)` se llama al final de
+      `playNumbersRound` y `playLetterRound`, así cualquier ruta (incluidas las del Modo
+      Directo/libre) reactiva la fila de respuesta.
+- [x] Almacenamiento de secuencias cambiado a **local-first**: buffer en localStorage +
+      descarga JSON desde el header (ver entrada anterior); sin dependencia de volúmenes.
+- [x] Reset del Modo Directo: al elegir Números/Letras en el nivel 1 (`onFreeCategoryPicked`)
+      se limpian `free_last_numbers` / `free_last_letters`, así la pantalla de selección
+      siempre arranca limpia (el prefill solo sobrevive dentro de reintentos por error).
+- [x] Título del nivel 1 del Modo Directo: eliminado "sin reloj y en bucle" (queda
+      "Tú eliges las cifras o letras.").

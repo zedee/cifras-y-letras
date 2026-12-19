@@ -1,6 +1,7 @@
 // game.js - Handles state, logic, and API calls
 import { Apiservice } from './apiservice.js';
 import * as renderer from './renderer.js';
+import * as Sequences from './sequences.js';
 
 // Game State
 export const state = {
@@ -533,7 +534,11 @@ function attachFreeBackButton() {
 }
 
 window.onFreeCategoryPicked = (category) => {
-    state.free_preferred = category; // "numbers" | "letters" | "alternate"
+    state.free_preferred = category; // "numbers" | "letters"
+    // Fresh pick from the level-1 chooser resets leftovers from previous free
+    // sessions, so choosing Números/Letras always starts clean.
+    state.free_last_numbers = null;
+    state.free_last_letters = null;
     startFreeSetup();
 };
 
@@ -790,7 +795,9 @@ export async function submitAnswer() {
         renderer.updateScore(state.score, state.powerPoints);
                 stopRoundTimer(); // freeze the clock once the answer is in
 
-        // Optional analytics: send the input sequence when "Guardar secuencias" is checked.
+        // Analytics: when "Guardar secuencias" is checked, buffer the input
+        // sequence in the browser (primary sink; exported as JSON via app.js)
+        // and mirror it to the server best-effort.
         const storeToggle = document.getElementById('store_sequences_toggle');
         if (storeToggle && storeToggle.checked) {
             const mode = freeModeEnabled() ? 'libre' : 'normal';
@@ -803,7 +810,10 @@ export async function submitAnswer() {
                 seqPayload = { mode: mode, round_type: 'letters',
                                given: (state.currentData && state.currentData.letters) || [], word: finalValue };
             }
-            Apiservice.storeSequence(seqPayload).catch(function () {}); // fire-and-forget
+            seqPayload.ts = new Date().toISOString();
+            Sequences.record(seqPayload);                                  // local buffer (localStorage)
+            if (window.refreshSequencesCount) window.refreshSequencesCount(); // keep the header badge fresh
+            Apiservice.storeSequence(seqPayload).catch(function () {});     // optional server mirror, never blocking
         }
 
         let headline = "";

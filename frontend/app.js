@@ -1,6 +1,7 @@
 // app.js - Entry point and Event Listeners
 import * as game from './game.js';
 import * as renderer from './renderer.js';
+import * as Sequences from './sequences.js';
 
 // Global handler for chip clicks (passed to renderer)
 window.handleChipClick = game.handleChipClick;
@@ -47,6 +48,27 @@ window.addEventListener('DOMContentLoaded', async () => {
         storeToggle.addEventListener('change', () => {
             localStorage.setItem('cyg_store_sequences', storeToggle.checked ? '1' : '');
         });
+    }
+
+    // Sequence buffer controls: live count + JSON export + clear. The count
+    // also refreshes on every record (game.js calls this window hook).
+    const seqCountEl = document.getElementById('sequences-count');
+    const exportBtn = document.getElementById('export-sequences-btn');
+    const clearBtn = document.getElementById('clear-sequences-btn');
+    function refreshSeqUI() {
+        const n = Sequences.count();
+        if (seqCountEl) seqCountEl.textContent = n === 0
+            ? 'Nada guardado todavía — activa la casilla y juega.'
+            : n + (n === 1 ? ' secuencia guardada en el navegador' : ' secuencias guardadas en el navegador');
+        if (exportBtn) exportBtn.disabled = n === 0;
+    }
+    window.refreshSequencesCount = refreshSeqUI;
+    refreshSeqUI();
+    if (exportBtn) {
+        exportBtn.addEventListener('click', () => Sequences.downloadJson());
+    }
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => { Sequences.clear(); refreshSeqUI(); });
     }
 
     // Modo Libre and Practice Mode are mutually exclusive.

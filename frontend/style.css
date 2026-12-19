@@ -729,6 +729,26 @@ footer {
 
 .settings-label { font-weight: bold; }
 
+.seq-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.seq-actions button {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    background: transparent;
+    color: var(--color-primary);
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.seq-actions button:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+.seq-actions button:disabled { opacity: 0.45; cursor: default; }
+.seq-actions .linklike { border-color: transparent; text-decoration: underline; }
+
 .settings-desc {
     font-size: 0.8rem;
     color: var(--text-muted);
