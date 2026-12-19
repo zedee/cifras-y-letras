@@ -479,6 +479,15 @@ async function playNumbersRound(data, roundLabel) {
 
     // Every path must re-show the answer row (Modo Libre used to leave it hidden).
     renderer.toggleControls(true);
+
+    // Modo Directo hides Enviar entirely (TV-side practice, no submission).
+    // The toggle form restores the button automatically on normal rounds.
+    renderer.elements.actionBtn.classList.toggle('hidden', !!freeRun);
+    if (freeRun) {
+        renderer.elements.actionBtn.disabled = true; // inert even if ever re-shown
+        renderer.elements.inputHint.textContent =
+            'Modo Directo: aquí no se envía nada — comprueba tú el resultado con el programa.';
+    }
 }
 
 async function playLetterRound(data, roundLabel) {
@@ -509,6 +518,15 @@ async function playLetterRound(data, roundLabel) {
 
     // Every path must re-show the answer row (Modo Libre used to leave it hidden).
     renderer.toggleControls(true);
+
+    const freeRunLetters = freeModeEnabled();
+    renderer.elements.actionBtn.classList.toggle('hidden', freeRunLetters);
+    if (freeRunLetters) {
+        // No submission in Modo Directo: button gone, typing stays for practice.
+        renderer.elements.actionBtn.disabled = true; // inert even if ever re-shown
+        renderer.elements.inputHint.textContent =
+            'Modo Directo: aquí no se envía nada — escribe y comprueba tú con el programa.';
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -552,6 +570,7 @@ window.onFreeRoundCancel = () => {
 // From a setup screen back to the category chooser.
 window.onFreeBackToChooser = () => {
     renderer.clearContent();
+    hideNumbersUI();
     renderer.setRoundInfo(
         "Modo Libre",
         "Elige tus cifras o letras, como en el programa.",
@@ -565,12 +584,19 @@ function nextFreeCategory() {
     return state.free_preferred || "numbers";
 }
 
+// numbers-grid-wrapper (#number-interaction-ui included) and controls-container
+// all live outside content-area — clearContent() cannot hide them, so every path
+// that (re-)shows a setup screen must call this or stale calc controls linger.
+function hideNumbersUI() {
+    renderer.setInteractionUIVisibility(false);               // history + ± ÷ × ÷ + añadir/borrar
+    renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), false);
+}
+
 export function startFreeSetup(forcedCategory = null, errorMessage = "") {
     const category = forcedCategory || nextFreeCategory();
+    renderer.toggleControls(false); // hide the answer row on every setup screen
     renderer.clearContent();
-    // The grid wrapper lives outside content-area: defensively hide it here so
-    // every path into a setup screen (entry, cancel-mid-round) is covered.
-    renderer.setTargetVisibility(document.getElementById('numbers-grid-wrapper'), false);
+    hideNumbersUI(); // also covers cancel-mid-round / advance-after-numbers paths
     if (category === "numbers") {
         renderer.setRoundInfo("Modo Libre: Números", "Elige tus seis cifras y el número objetivo.",
                               "Sin reloj — tómate tu tiempo.");
@@ -601,6 +627,7 @@ async function handleFreeNumbersSetup(numbers, target) {
         // The spinner lives inside content-area and nothing else clears it on
         // this path: wipe it (plus leftover setup markup) before playing.
         renderer.setLoading(false);
+        renderer.setInput("", false); // no stale computed value from last round
         renderer.clearContent();
         await playNumbersRound(data, "Modo Libre: Números — objetivo " + data.target);
     } catch (e) {
@@ -617,6 +644,11 @@ async function handleFreeLettersSetup(letters) {
         state.free_last_category = "letters";
         state.currentFreeCategory = "letters";
         state.free_last_letters = { letters };
+        // Without this the success path would leave user-input/Enviar stuck on
+        // disabled (setLoading(true) above): tile taps were rejected and the
+        // answer field looked greyed-out/unusable. Numbers path already did it.
+        renderer.setLoading(false);
+        renderer.setInput("", false); // no stale text from the setup screen
         await playLetterRound(data, "Modo Libre: Letras");
     } catch (e) {
         console.error(e);
@@ -674,6 +706,7 @@ export async function startGame() {
         renderer.setRoundInfo("Modo Libre",
                               "Elige tus cifras o letras, como en el programa.",
                               "Sin reloj: repite las rondas que quieras mientras ves la TV.");
+        renderer.toggleControls(false); // no answer row while setup screens are up
         renderer.showFreeCategoryChooser();
         return;
     }
@@ -757,6 +790,9 @@ window.onVowelSelected = async (vowelCount) => {
 
 export async function submitAnswer() {
     if (state.roundOver) return;
+    // Modo Directo never submits: the button is disabled on purpose and this
+    // guard keeps any future caller from sneaking a scoring round-trip through.
+    if (freeModeEnabled()) return;
     let finalValue = null;
     
     // USE currentRoundType INSTEAD OF % 2

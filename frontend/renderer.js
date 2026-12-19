@@ -584,6 +584,7 @@ export function showNumberSelectionScreen({ onConfirm, error = "", initial = nul
             <div class="free-target-row">
                 <input type="number" id="free-target-input" min="1" max="999" step="1" placeholder="Objetivo (p. ej. 748)">
                 <button id="free-numbers-play" disabled>Jugar</button>
+                <button type="button" id="free-numbers-clear" class="free-clear-btn">Limpiar</button>
             </div>
             <button id="free-back-to-chooser" class="free-link-btn">← Tipos de ronda</button>
         </div>
@@ -598,6 +599,12 @@ export function showNumberSelectionScreen({ onConfirm, error = "", initial = nul
     const counterEl = document.getElementById('free-counter');
     const targetInput = document.getElementById('free-target-input');
     const playBtn = document.getElementById('free-numbers-play');
+    // Limpiar: wipe picks + target in place (no detour via the level-1 chooser).
+    document.getElementById('free-numbers-clear').onclick = () => {
+        selection.length = 0;
+        targetInput.value = "";
+        refresh();
+    };
 
     const refresh = () => {
         counterEl.innerText = `${selection.length} / 6 seleccionadas`;
@@ -654,6 +661,7 @@ export function showLetterSelectionScreen({ onConfirm, error = "", initialLetter
             <p id="free-letters-hint" class="free-counter"></p>
             <div class="free-target-row">
                 <button type="button" id="free-letters-play" disabled>Jugar</button>
+                <button type="button" id="free-letters-clear" class="free-clear-btn">Limpiar</button>
                 <button type="button" id="free-back-to-chooser" class="free-link-btn">← Tipos de ronda</button>
             </div>
         </div>
@@ -690,6 +698,12 @@ export function showLetterSelectionScreen({ onConfirm, error = "", initialLetter
 
     document.getElementById('free-back-to-chooser').onclick =
         () => window.onFreeBackToChooser && window.onFreeBackToChooser();
+
+    // Limpiar: empty the field in place; validation state refreshes to "empty".
+    document.getElementById('free-letters-clear').onclick = () => {
+        input.value = "";
+        refresh();
+    };
 
     playBtn.onclick = () => {
         const st = stateOf();

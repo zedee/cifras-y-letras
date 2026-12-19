@@ -75,7 +75,7 @@
       became filled navy chips with white glyphs (used/dimmed states stay flat-muted).
 - [x] Slot-machine target reveal in normal rounds: random digits spin while figures appear, settle
       with a pop on the real value (reduced-motion users get it instantly).
-    - [x] "Guardar secuencias" toggle (checkbox en el header, persistido en localStorage). **Diseño actual: buffer local-first** — cada respuesta enviada se acumula en el navegador (`frontend/sequences.js`, clave `cyg_sequences`, máx. 3000 entradas) y se exporta como archivo JSON portable con el botón "Exportar JSON" (más "Vaciar"). No hace falta exponer ningún volumen de Docker. El espejo servidor (`POST /store-sequence` → tabla `stored_sequences` en `data/sequences.db`, lectura vía `GET /store-sequences`) sigue funcionando best-effort si algún día se monta un volumen persistente.
+    - [x] "Guardar secuencias" toggle (en el pie, bajo la paleta de colores; preferencia persistida en localStorage). **Diseño actual: buffer local-first** — cada respuesta enviada se acumula en el navegador (`frontend/sequences.js`, clave `cyg_sequences`, máx. 3000 entradas) y se exporta como archivo JSON portable con el botón "Exportar JSON" (más "Vaciar"). No hace falta exponer ningún volumen de Docker. El espejo servidor (`POST /store-sequence` → tabla `stored_sequences` en `data/sequences.db`, lectura vía `GET /store-sequences`) sigue funcionando best-effort si algún día se monta un volumen persistente.
 - [x] Modo Libre bugfixes: grid wrapper hidden on entry/cancel (it lives outside content-area), and
       user-chosen vowels replaced random vowel draws (max 10 letters, ≥2 consonants + ≥1 vocal).
 
@@ -90,3 +90,23 @@
       siempre arranca limpia (el prefill solo sobrevive dentro de reintentos por error).
 - [x] Título del nivel 1 del Modo Directo: eliminado "sin reloj y en bucle" (queda
       "Tú eliges las cifras o letras.").
+- [x] Modo Directo letras arreglado de raíz: `handleFreeLettersSetup` nunca llamaba a
+      `setLoading(false)` → input "Tu respuesta" y Enviar quedaban `disabled` (los taps
+      sobre las fichas se rechazaban silenciosamente). Ahora se limpian loading + input;
+      además `startFreeSetup`/entrada al Modo Libre ocultan la fila de respuesta mientras
+      hay pantallas de selección (evita restos de la ronda anterior).
+- [x] Modo Directo: controles de cálculo (historial + ± ÷ × ÷ + Añadir/Borrar) ya no
+      sobreviven al volver a la selección tras una ronda de números — nuevo helper
+      `hideNumbersUI()` en game.js cubre startFreeSetup y "← Tipos de ronda"
+      (esos bloques viven fuera de content-area, clearContent() no los alcanza).
+- [x] Modo Directo: botón "Enviar" ahora deshabilitado en rondas de cifras y letras
+      (guardia defensiva en `submitAnswer` también). Este modo es para practicar viendo la
+      TV: sin envíos ni puntuación — el input sigue siendo escribible/tappable, y el hint
+      explica que la comprobación se hace con el programa. Menos peticiones de red por ronda.
+- [x] Modo Directo: botón "Limpiar" junto a "Jugar" en ambas pantallas de selección
+      (cifras y letras) — vacía la selección/objetivo o el campo de letras sin salir
+      del nivel ("← Tipos de ronda" sigue siendo la única forma de volver al nivel 1).
+- [x] Modo Directo: el botón "Enviar" ahora se **oculta** (no solo se deshabilita) en
+      cifras y letras; al volver a modo normal/práctica reaparece automáticamente
+      (`classList.toggle('hidden', …)` en cada inicio de ronda). El guard de
+      `submitAnswer` sigue activo como doble seguro.

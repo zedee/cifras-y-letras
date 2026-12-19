@@ -56,18 +56,6 @@
                     </label>
                 </div>
 
-                <!-- Optional analytics: remember submitted answers for later analysis -->
-                <div id="store-sequences-control">
-                    <label for="store_sequences_toggle" class="toggle-row">
-                        <input type="checkbox" id="store_sequences_toggle">
-                        <span>Guardar secuencias (análisis de datos)</span>
-                    </label>
-                    <p id="sequences-count" class="settings-desc"></p>
-                    <div class="seq-actions">
-                        <button id="export-sequences-btn" type="button">&#11015; Exportar JSON</button>
-                        <button id="clear-sequences-btn" type="button" class="linklike">Vaciar</button>
-                    </div>
-                </div>
             </div>
             <div>
                 <button id="start-game-btn">Empezar / Reiniciar</button>
@@ -159,6 +147,7 @@
             </div>
         </div>
 
+
         <!-- Secondary (non-game) control: palette theme, kept away from the header -->
         <div id="palette-control">
             <div class="settings-desc">
@@ -168,6 +157,20 @@
                     <option value="atardecer">Atardecer</option>
                     <option value="bosque">Bosque</option>
                 </select>
+            </div>
+        </div>
+
+        <!-- Optional analytics: remember submitted answers for later analysis
+             (secondary control — lives with the palette, above the footer) -->
+        <div id="store-sequences-control">
+            <label for="store_sequences_toggle" class="toggle-row">
+                <input type="checkbox" id="store_sequences_toggle">
+                <span>Guardar secuencias (análisis de datos)</span>
+            </label>
+            <p id="sequences-count" class="settings-desc"></p>
+            <div class="seq-actions">
+                <button id="export-sequences-btn" type="button">&#11015; Exportar JSON</button>
+                <button id="clear-sequences-btn" type="button" class="linklike">Vaciar</button>
             </div>
         </div>
 

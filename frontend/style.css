@@ -718,8 +718,7 @@ footer {
 #practice-mode-settings,
 #free-mode-settings,
 #timer-control,
-#solution-control,
-#store-sequences-control {
+#solution-control {
     background: var(--surface-box);
     padding: 0.4rem 10px;
     border-radius: var(--radius-md);
@@ -1047,6 +1046,17 @@ footer {
     margin: 8px 0;
 }
 
+.free-clear-btn {
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--color-primary);
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.free-clear-btn:hover { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+
 .free-target-row {
     display: flex;
     gap: 10px;
@@ -1164,6 +1174,17 @@ button:not(:disabled):active { transform: translateY(1px); }
 .target-value.settled { animation: target-pop 0.4s ease; }
 
 /* Palette switcher now lives above the footer (secondary, non-game control) */
+/* Store-sequences box moved below the palette: centred, compact. */
+#store-sequences-control {
+    background: var(--surface-box);
+    padding: 0.4rem 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-soft);
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 0.6rem;
+}
+
 #palette-control {
     display: flex;
     justify-content: center;
